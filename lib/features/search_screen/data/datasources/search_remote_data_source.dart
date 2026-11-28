@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/constants/bible_constants.dart';
 import '../../../../core/infrastructure/network/bible_api_endpoints.dart';
 import '../../../../core/infrastructure/network/dio_client.dart';
 import '../../../../core/infrastructure/network/harpa_api_endpoints.dart';
@@ -50,7 +51,7 @@ class SearchRemoteDataSource {
     try {
       final response = await _bibleClient.dio.get<Map<String, dynamic>>(
         BibleApiEndpoints.passage(query),
-        queryParameters: {'translation': BibleApiEndpoints.defaultTranslation},
+        queryParameters: {'translation': BibleConstants.defaultTranslation},
       );
       final data = response.data;
 

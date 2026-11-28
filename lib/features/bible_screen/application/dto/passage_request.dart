@@ -1,11 +1,11 @@
+import '../../../../core/constants/bible_constants.dart';
+
 // Entrada do caso de uso de leitura de uma passagem.
 class PassageRequest {
   const PassageRequest({
     required this.reference,
-    this.translation = defaultTranslation,
+    this.translation = BibleConstants.defaultTranslation,
   });
-
-  static const String defaultTranslation = 'kjv';
 
   final String reference;
   final String translation;

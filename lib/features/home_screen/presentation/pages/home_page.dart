@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/formatters/portuguese_date_formatter.dart';
 import '../../../../shared/widgets/cards/page_header_card.dart';
 import '../../application/use_cases/get_daily_verse_use_case.dart';
@@ -32,6 +33,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appTextStyles = AppTextStyles.fromTheme(theme);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -67,12 +69,13 @@ class HomePage extends StatelessWidget {
                         'Continue de onde parou',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontFamily: 'serif',
-                          fontSize: 22,
-                          fontWeight: FontWeight.w500,
-                          height: 1.15,
-                        ),
+                        style: appTextStyles
+                            .readingStyle(theme.textTheme.titleLarge)
+                            .copyWith(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w500,
+                              height: 1.15,
+                            ),
                       ),
                     ],
                   ),

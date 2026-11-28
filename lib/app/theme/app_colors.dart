@@ -12,6 +12,10 @@ class AppColors {
   static const Color verseCardEnd = Color(0xFF254F41);
   static const Color verseCardForeground = Color(0xFFF8F5E9);
   static const Color verseCardMuted = Color(0xFFBBD1C5);
+  static const Color hymnCardStart = Color(0xFF3F271F);
+  static const Color hymnCardEnd = Color(0xFF704633);
+  static const Color hymnCardForeground = Color(0xFFFFF7EC);
+  static const Color hymnCardMuted = Color(0xFFE0C5AE);
 
   // Feedback.
   static const Color success = Color(0xFF2E7D32);
