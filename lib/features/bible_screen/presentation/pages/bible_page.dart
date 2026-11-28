@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/widgets/cards/page_header_card.dart';
+import '../../../../shared/widgets/inputs/search_input.dart';
 import '../../application/use_cases/get_bible_books_use_case.dart';
 import '../../application/use_cases/get_bible_chapters_use_case.dart';
 import '../../application/dto/passage_request.dart';
@@ -30,7 +31,9 @@ class BiblePage extends StatefulWidget {
 }
 
 class _BiblePageState extends State<BiblePage> {
+  late final TextEditingController _bookSearchController;
   Future<List<BibleBook>>? _booksFuture;
+  String _bookSearchQuery = '';
   BibleBook? _selectedBook;
   Future<List<BibleChapter>>? _chaptersFuture;
   BibleChapter? _selectedChapter;
@@ -40,12 +43,28 @@ class _BiblePageState extends State<BiblePage> {
   @override
   void initState() {
     super.initState();
+    _bookSearchController = TextEditingController();
     final reference = widget.initialReference;
     if (reference != null) {
       _initialPassageFuture = _loadPassage(reference);
     } else {
       _booksFuture = widget.getBibleBooksUseCase.execute();
     }
+  }
+
+  @override
+  void dispose() {
+    _bookSearchController.dispose();
+    super.dispose();
+  }
+
+  void _filterBooks(String query) {
+    setState(() => _bookSearchQuery = query);
+  }
+
+  void _clearBookSearch() {
+    _bookSearchController.clear();
+    setState(() => _bookSearchQuery = '');
   }
 
   Future<BiblePassage> _loadPassage(String reference) {
@@ -141,7 +160,17 @@ class _BiblePageState extends State<BiblePage> {
               subtitle:
                   'Escolha um livro ou use a pesquisa para encontrar uma passagem.',
             ),
-            const SizedBox(height: 24),
+            if (widget.initialReference == null && _selectedBook == null) ...[
+              const SizedBox(height: 24),
+              SearchInput(
+                controller: _bookSearchController,
+                hintText: 'Pesquisar livro da Bíblia...',
+                onChanged: _filterBooks,
+                onClear: _clearBookSearch,
+              ),
+              const SizedBox(height: 24),
+            ] else
+              const SizedBox(height: 24),
             Expanded(
               child: widget.initialReference != null
                   ? _buildPassage(
@@ -193,27 +222,53 @@ class _BiblePageState extends State<BiblePage> {
           );
         }
 
+        final query = _bookSearchQuery.trim().toLowerCase();
         final oldTestamentBooks = books
             .where((book) => book.testament == BibleTestament.oldTestament)
             .toList(growable: false);
         final newTestamentBooks = books
             .where((book) => book.testament == BibleTestament.newTestament)
             .toList(growable: false);
+        final filteredOldTestamentBooks = oldTestamentBooks
+            .where((book) => book.name.toLowerCase().contains(query))
+            .toList(growable: false);
+        final filteredNewTestamentBooks = newTestamentBooks
+            .where((book) => book.name.toLowerCase().contains(query))
+            .toList(growable: false);
+
+        if (filteredOldTestamentBooks.isEmpty &&
+            filteredNewTestamentBooks.isEmpty) {
+          return Center(
+            child: Text(
+              'Nenhum livro encontrado para "$_bookSearchQuery".',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          );
+        }
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 16),
           children: [
-            _buildTestamentSection(
-              theme,
-              title: 'Antigo Testamento',
-              books: oldTestamentBooks,
-            ),
-            const SizedBox(height: 28),
-            _buildTestamentSection(
-              theme,
-              title: 'Novo Testamento',
-              books: newTestamentBooks,
-            ),
+            if (filteredOldTestamentBooks.isNotEmpty)
+              _buildTestamentSection(
+                theme,
+                title: 'Antigo Testamento',
+                books: filteredOldTestamentBooks,
+                orderedBooks: oldTestamentBooks,
+              ),
+            if (filteredOldTestamentBooks.isNotEmpty &&
+                filteredNewTestamentBooks.isNotEmpty)
+              const SizedBox(height: 28),
+            if (filteredNewTestamentBooks.isNotEmpty)
+              _buildTestamentSection(
+                theme,
+                title: 'Novo Testamento',
+                books: filteredNewTestamentBooks,
+                orderedBooks: newTestamentBooks,
+              ),
           ],
         );
       },
@@ -224,6 +279,7 @@ class _BiblePageState extends State<BiblePage> {
     ThemeData theme, {
     required String title,
     required List<BibleBook> books,
+    required List<BibleBook> orderedBooks,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -261,7 +317,7 @@ class _BiblePageState extends State<BiblePage> {
           ),
           itemBuilder: (context, index) {
             return BibleBookCard(
-              number: index + 1,
+              number: orderedBooks.indexOf(books[index]) + 1,
               bookName: books[index].name,
               onTap: () => _selectBook(books[index]),
             );

@@ -10,6 +10,7 @@ import 'package:verbum/features/bible_screen/domain/entities/bible_book.dart';
 import 'package:verbum/features/bible_screen/domain/entities/bible_passage.dart';
 import 'package:verbum/features/bible_screen/domain/entities/bible_verse.dart';
 import 'package:verbum/features/bible_screen/presentation/pages/bible_page.dart';
+import 'package:verbum/features/bible_screen/presentation/widgets/bible_book_card.dart';
 
 void main() {
   testWidgets('consulta automaticamente a referência recebida', (tester) async {
@@ -60,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Antigo Testamento'), findsOneWidget);
-    expect(find.text('Genesis'), findsOneWidget);
+    expect(find.byType(BibleBookCard), findsNWidgets(2));
     expect(find.text('1 LIVRO'), findsNWidgets(2));
 
     await tester.scrollUntilVisible(
@@ -71,6 +72,43 @@ void main() {
 
     expect(find.text('Novo Testamento'), findsOneWidget);
     expect(find.text('Matthew'), findsOneWidget);
+  });
+
+  testWidgets('filtra os livros enquanto a pesquisa é digitada', (
+    tester,
+  ) async {
+    final repository = _FakeBibleRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BiblePage(
+            getBibleBooksUseCase: GetBibleBooksUseCase(repository),
+            getBibleChaptersUseCase: GetBibleChaptersUseCase(repository),
+            getPassageUseCase: GetPassageUseCase(repository),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Genesis');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BibleBookCard), findsOneWidget);
+    expect(find.text('Matthew'), findsNothing);
+    expect(find.text('Novo Testamento'), findsNothing);
+
+    await tester.tap(find.byTooltip('Limpar pesquisa'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '',
+    );
+    expect(find.byType(BibleBookCard), findsNWidgets(2));
+    expect(find.text('Novo Testamento'), findsOneWidget);
   });
 
   testWidgets('seleciona livro e capítulo para abrir a leitura', (
