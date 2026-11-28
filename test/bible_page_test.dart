@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:verbum/features/bible_screen/application/dto/passage_request.dart';
 import 'package:verbum/features/bible_screen/application/ports/bible_repository.dart';
+import 'package:verbum/features/bible_screen/application/use_cases/get_bible_books_use_case.dart';
+import 'package:verbum/features/bible_screen/application/use_cases/get_bible_chapters_use_case.dart';
 import 'package:verbum/features/bible_screen/application/use_cases/get_passage_use_case.dart';
+import 'package:verbum/features/bible_screen/domain/entities/bible_chapter.dart';
+import 'package:verbum/features/bible_screen/domain/entities/bible_book.dart';
 import 'package:verbum/features/bible_screen/domain/entities/bible_passage.dart';
 import 'package:verbum/features/bible_screen/domain/entities/bible_verse.dart';
 import 'package:verbum/features/bible_screen/presentation/pages/bible_page.dart';
@@ -15,6 +19,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: BiblePage(
+            getBibleBooksUseCase: GetBibleBooksUseCase(repository),
+            getBibleChaptersUseCase: GetBibleChaptersUseCase(repository),
             getPassageUseCase: GetPassageUseCase(repository),
             initialReference: 'John 3',
           ),
@@ -36,11 +42,105 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('exibe os livros agrupados por testamento', (tester) async {
+    final repository = _FakeBibleRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BiblePage(
+            getBibleBooksUseCase: GetBibleBooksUseCase(repository),
+            getBibleChaptersUseCase: GetBibleChaptersUseCase(repository),
+            getPassageUseCase: GetPassageUseCase(repository),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Antigo Testamento'), findsOneWidget);
+    expect(find.text('Genesis'), findsOneWidget);
+    expect(find.text('1 LIVRO'), findsNWidgets(2));
+
+    await tester.scrollUntilVisible(
+      find.text('Novo Testamento'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('Novo Testamento'), findsOneWidget);
+    expect(find.text('Matthew'), findsOneWidget);
+  });
+
+  testWidgets('seleciona livro e capítulo para abrir a leitura', (
+    tester,
+  ) async {
+    final repository = _FakeBibleRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BiblePage(
+            getBibleBooksUseCase: GetBibleBooksUseCase(repository),
+            getBibleChaptersUseCase: GetBibleChaptersUseCase(repository),
+            getPassageUseCase: GetPassageUseCase(repository),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Genesis'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selecione um capítulo'), findsOneWidget);
+
+    await tester.tap(find.text('1'));
+    await tester.pumpAndSettle();
+
+    expect(repository.reference, 'Genesis 1');
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText().contains(
+              'Passagem carregada pelo destino.',
+            ),
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 class _FakeBibleRepository implements BibleRepository {
   String? reference;
   String? translation;
+
+  @override
+  Future<List<BibleBook>> getBooks({required String translation}) async {
+    return const [
+      BibleBook(
+        id: 'GEN',
+        name: 'Genesis',
+        apiName: 'Genesis',
+        testament: BibleTestament.oldTestament,
+      ),
+      BibleBook(
+        id: 'MAT',
+        name: 'Matthew',
+        apiName: 'Matthew',
+        testament: BibleTestament.newTestament,
+      ),
+    ];
+  }
+
+  @override
+  Future<List<BibleChapter>> getChapters({
+    required String bookId,
+    required String translation,
+  }) async {
+    return const [BibleChapter(number: 1), BibleChapter(number: 2)];
+  }
 
   @override
   Future<BiblePassage> getPassage({
