@@ -91,8 +91,8 @@ valores especiais `OT` (Antigo Testamento) e `NT` (Novo Testamento).
 | `passage(reference)` | `/{reference}` | `bible_screen`, `search_screen` |
 | `randomVerse(translation, {bookIds})` | `/data/{t}/random[/{ids}]` | `home_screen` |
 | `translations()` | `/data` | --- (declarado) |
-| `books(translation)` | `/data/{translation}` | --- (declarado) |
-| `chapters(translation:, bookId:)` | `/data/{t}/{bookId}` | --- (declarado) |
+| `books(translation)` | `/data/{translation}` | `bible_screen` |
+| `chapters(translation:, bookId:)` | `/data/{t}/{bookId}` | `bible_screen` |
 | `verses(translation:, bookId:, chapter:)` | `/data/{t}/{bookId}/{chapter}` | --- (declarado) |
 
 ## 4. Visão geral da integração
@@ -109,11 +109,13 @@ lib/
 │           └── bible_api_endpoints.dart   # URLs do serviço
 │
 └── features/
-    ├── bible_screen/                      # busca por referência
-    │   ├── application/                   # PassageRequest e GetPassageUseCase
+    ├── bible_screen/                      # catálogo e leitura bíblica
+    │   ├── application/                   # casos de uso e contrato do repositório
     │   ├── data/                          # datasource, models, mapper e repository
-    │   ├── domain/                        # passagem, versículo e exceção
-    │   └── presentation/pages/bible_page.dart
+    │   ├── domain/                        # livros, capítulos, passagens e versículos
+    │   └── presentation/
+    │       ├── pages/bible_page.dart
+    │       └── widgets/                   # card de livro
     ├── home_screen/                       # versículo do dia e sugestão de hino
     │   ├── application/                   # casos de uso e ports
     │   ├── data/                          # datasources, models, mappers e repositories
@@ -184,9 +186,30 @@ class BibleApiEndpoints {
 }
 ```
 
-## 6. Feature `bible_screen` --- busca por referência
+## 6. Feature `bible_screen` --- catálogo e leitura bíblica
 
 ### 6.1. Fluxo
+
+O catálogo carrega livros e capítulos pela API parametrizada:
+
+``` text
+BiblePage
+  → GetBibleBooksUseCase
+    → BibleRepository (port)
+      → BibleApiRepository
+        → BibleRemoteDataSource
+          → GET /data/kjv
+
+BiblePage (livro selecionado)
+  → GetBibleChaptersUseCase
+    → BibleRepository (port)
+      → BibleApiRepository
+        → BibleRemoteDataSource
+          → GET /data/kjv/{bookId}
+```
+
+A seleção de um capítulo e a abertura de uma referência recebida pela
+busca global consultam a passagem:
 
 ``` text
 BiblePage
@@ -204,6 +227,13 @@ BiblePage
 
 ``` dart
 abstract interface class BibleRepository {
+  Future<List<BibleBook>> getBooks({required String translation});
+
+  Future<List<BibleChapter>> getChapters({
+    required String bookId,
+    required String translation,
+  });
+
   Future<BiblePassage> getPassage({
     required String reference,
     required String translation,
@@ -240,6 +270,10 @@ Future<BiblePassage> execute(PassageRequest request) {
 
 ### 6.3. Entidades
 
+-   `BibleBook`: `id`, `name` e `testament`. O mapper classifica os IDs
+    conhecidos; um ID desconhecido é rejeitado em vez de ser atribuído
+    silenciosamente ao Antigo Testamento.
+-   `BibleChapter`: número do capítulo.
 -   `BiblePassage`: `reference`, `verses`, `translationId`,
     `translationName`.
 -   `BibleVerse`: `bookId`, `bookName`, `chapter`, `verse`, `text` e o

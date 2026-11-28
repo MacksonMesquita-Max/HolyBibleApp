@@ -160,13 +160,11 @@ class _FakeBibleRepository implements BibleRepository {
       BibleBook(
         id: 'GEN',
         name: 'Genesis',
-        apiName: 'Genesis',
         testament: BibleTestament.oldTestament,
       ),
       BibleBook(
         id: 'MAT',
         name: 'Matthew',
-        apiName: 'Matthew',
         testament: BibleTestament.newTestament,
       ),
     ];

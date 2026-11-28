@@ -71,7 +71,7 @@ O documento completo está em
 | `authentication_screen` | Login mockado, sem servidor de autenticação |
 | `app_navigation_bar` | Navegação entre Início, Bíblia, Harpa Cristã e Biblioteca |
 | `home_screen` | Saudação, versículo aleatório, sugestão de hino e progresso demonstrativo |
-| `bible_screen` | Consulta de passagens por referência |
+| `bible_screen` | Catálogo de livros e capítulos, com leitura de passagens |
 | `harpa_screen` | Exibição da letra de um hino selecionado |
 | `search_screen` | Busca integrada e atalhos para Bíblia ou Harpa |
 | `library_screen` | Biblioteca e ação para sair do app |

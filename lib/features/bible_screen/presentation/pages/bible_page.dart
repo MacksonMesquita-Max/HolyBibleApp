@@ -110,9 +110,7 @@ class _BiblePageState extends State<BiblePage> {
 
     setState(() {
       _selectedChapter = chapter;
-      _selectedPassageFuture = _loadPassage(
-        '${book.apiName} ${chapter.number}',
-      );
+      _selectedPassageFuture = _loadPassage('${book.name} ${chapter.number}');
     });
   }
 
@@ -138,9 +136,7 @@ class _BiblePageState extends State<BiblePage> {
     if (book == null || chapter == null) return;
 
     setState(() {
-      _selectedPassageFuture = _loadPassage(
-        '${book.apiName} ${chapter.number}',
-      );
+      _selectedPassageFuture = _loadPassage('${book.name} ${chapter.number}');
     });
   }
 
