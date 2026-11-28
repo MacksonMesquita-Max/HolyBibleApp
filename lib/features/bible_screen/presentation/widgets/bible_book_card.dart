@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_text_styles.dart';
+
 class BibleBookCard extends StatelessWidget {
   const BibleBookCard({
     required this.number,
@@ -15,6 +17,7 @@ class BibleBookCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appTextStyles = AppTextStyles.fromTheme(theme);
     final colorScheme = theme.colorScheme;
 
     return Card(
@@ -49,11 +52,9 @@ class BibleBookCard extends StatelessWidget {
                     bookName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontFamily: 'serif',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: appTextStyles
+                        .readingStyle(theme.textTheme.titleSmall)
+                        .copyWith(fontSize: 14, fontWeight: FontWeight.w500),
                   ),
                 ),
                 const SizedBox(width: 2),

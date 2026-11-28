@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/constants/app_responsive.dart';
+import '../../../../app/theme/app_text_styles.dart';
 import '../../application/dto/passage_request.dart';
 import '../../application/use_cases/get_passage_use_case.dart';
 import '../../domain/entities/bible_book.dart';
@@ -119,24 +120,27 @@ class _BibleReadingPageState extends State<BibleReadingPage> {
     BiblePassage passage,
     double horizontalPadding,
   ) {
+    final appTextStyles = AppTextStyles.fromTheme(theme);
     final bookNameStyle = theme.textTheme.labelSmall?.copyWith(
       color: theme.colorScheme.secondary,
       fontWeight: FontWeight.w600,
       letterSpacing: 1.5,
     );
-    final titleStyle = theme.textTheme.headlineMedium?.copyWith(
-      color: theme.colorScheme.onSurface,
-      fontFamily: 'serif',
-      fontSize: 32,
-      fontWeight: FontWeight.w500,
-      height: 1.2,
-    );
-    final verseStyle = theme.textTheme.bodyLarge?.copyWith(
-      color: theme.colorScheme.onSurface,
-      fontFamily: 'serif',
-      fontSize: 20,
-      height: 1.75,
-    );
+    final titleStyle = appTextStyles
+        .readingStyle(theme.textTheme.headlineMedium)
+        .copyWith(
+          color: theme.colorScheme.onSurface,
+          fontSize: 32,
+          fontWeight: FontWeight.w500,
+          height: 1.2,
+        );
+    final verseStyle = appTextStyles
+        .readingStyle(theme.textTheme.bodyLarge)
+        .copyWith(
+          color: theme.colorScheme.onSurface,
+          fontSize: 20,
+          height: 1.75,
+        );
 
     return SingleChildScrollView(
       child: Column(
@@ -178,7 +182,7 @@ class _BibleReadingPageState extends State<BibleReadingPage> {
                 children: [
                   TextSpan(
                     text: '${passage.verses[index].verse}  ',
-                    style: verseStyle?.copyWith(
+                    style: verseStyle.copyWith(
                       color: theme.colorScheme.secondary,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,

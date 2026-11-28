@@ -1,4 +1,4 @@
-import '../dto/passage_request.dart';
+import '../../../../core/constants/bible_constants.dart';
 import '../ports/bible_repository.dart';
 import '../../domain/entities/bible_book.dart';
 
@@ -8,7 +8,7 @@ class GetBibleBooksUseCase {
   final BibleRepository _repository;
 
   Future<List<BibleBook>> execute({
-    String translation = PassageRequest.defaultTranslation,
+    String translation = BibleConstants.defaultTranslation,
   }) {
     return _repository.getBooks(translation: translation);
   }

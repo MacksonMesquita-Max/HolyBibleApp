@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/widgets/buttons/icon_action_button.dart';
 import '../../application/use_cases/get_random_hymn_use_case.dart';
 import '../../domain/entities/random_hymn.dart';
@@ -32,6 +33,7 @@ class _HymnSuggestionCardState extends State<HymnSuggestionCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appTextStyles = AppTextStyles.fromTheme(theme);
     final cardColor = theme.brightness == Brightness.light
         ? AppColors.light.surfaceVariant
         : AppColors.dark.surfaceVariant;
@@ -56,12 +58,13 @@ class _HymnSuggestionCardState extends State<HymnSuggestionCard> {
                 'Hinos para você',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontFamily: 'serif',
-                  fontSize: 23,
-                  fontWeight: FontWeight.w500,
-                  height: 1.15,
-                ),
+                style: appTextStyles
+                    .readingStyle(theme.textTheme.titleLarge)
+                    .copyWith(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w500,
+                      height: 1.15,
+                    ),
               ),
             ),
             const SizedBox(width: 8),
@@ -141,8 +144,8 @@ class _HymnSuggestionCardState extends State<HymnSuggestionCard> {
                         const SizedBox(width: 10),
                         Text(
                           'Buscando um hino...',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontFamily: 'serif',
+                          style: appTextStyles.readingStyle(
+                            theme.textTheme.titleMedium,
                           ),
                         ),
                       ],
@@ -153,8 +156,8 @@ class _HymnSuggestionCardState extends State<HymnSuggestionCard> {
                         Expanded(
                           child: Text(
                             'Não foi possível carregar o hino.',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontFamily: 'serif',
+                            style: appTextStyles.readingStyle(
+                              theme.textTheme.titleMedium,
                             ),
                           ),
                         ),
@@ -171,11 +174,9 @@ class _HymnSuggestionCardState extends State<HymnSuggestionCard> {
                       hymn!.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontFamily: 'serif',
-                        fontWeight: FontWeight.w400,
-                        height: 1.2,
-                      ),
+                      style: appTextStyles
+                          .readingStyle(theme.textTheme.titleLarge)
+                          .copyWith(fontWeight: FontWeight.w400, height: 1.2),
                     ),
                   const SizedBox(height: 10),
                   Row(

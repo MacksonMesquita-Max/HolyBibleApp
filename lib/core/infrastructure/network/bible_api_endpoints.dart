@@ -3,8 +3,6 @@ class BibleApiEndpoints {
 
   static const String baseUrl = 'https://bible-api.com';
 
-  static const String defaultTranslation = 'kjv';
-
   static String passage(String reference) {
     final normalized = reference.trim().replaceAll(RegExp(r'\s+'), '+');
     return '/$normalized';
@@ -18,7 +16,10 @@ class BibleApiEndpoints {
     return '/data/$translation';
   }
 
-  static String chapters({required String translation, required String bookId}) {
+  static String chapters({
+    required String translation,
+    required String bookId,
+  }) {
     return '/data/$translation/$bookId';
   }
 

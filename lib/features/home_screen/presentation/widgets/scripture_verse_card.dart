@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/widgets/buttons/icon_action_button.dart';
 import '../../../../shared/widgets/buttons/text_action_button.dart';
 
@@ -125,18 +126,21 @@ class ScriptureVerseCard extends StatelessWidget {
   }
 
   Widget _buildVerse(ThemeData theme, String verseText, String verseReference) {
+    final appTextStyles = AppTextStyles.fromTheme(theme);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           '“${verseText.trim()}”',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: AppColors.verseCardForeground,
-            fontFamily: 'serif',
-            fontWeight: FontWeight.w400,
-            height: 1.25,
-          ),
+          style: appTextStyles
+              .readingStyle(theme.textTheme.headlineSmall)
+              .copyWith(
+                color: AppColors.verseCardForeground,
+                fontWeight: FontWeight.w400,
+                height: 1.25,
+              ),
         ),
         const SizedBox(height: 16),
         Row(

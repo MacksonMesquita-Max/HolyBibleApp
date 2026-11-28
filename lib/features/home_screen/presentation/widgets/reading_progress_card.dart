@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_text_styles.dart';
 
 class ReadingProgressCard extends StatelessWidget {
   const ReadingProgressCard({
@@ -23,6 +24,7 @@ class ReadingProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appTextStyles = AppTextStyles.fromTheme(theme);
     final safeTotal = totalVerses < 0 ? 0 : totalVerses;
     final safeCompleted = completedVerses.clamp(0, safeTotal);
     final progress = safeTotal == 0 ? 0.0 : safeCompleted / safeTotal;
@@ -63,22 +65,21 @@ class ReadingProgressCard extends StatelessWidget {
                     readingReference,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontFamily: 'serif',
-                      fontWeight: FontWeight.w500,
-                      height: 1.1,
-                    ),
+                    style: appTextStyles
+                        .readingStyle(theme.textTheme.titleLarge)
+                        .copyWith(fontWeight: FontWeight.w500, height: 1.1),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     excerpt,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontFamily: 'serif',
-                      height: 1.25,
-                    ),
+                    style: appTextStyles
+                        .readingStyle(theme.textTheme.bodyMedium)
+                        .copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.25,
+                        ),
                   ),
                   const SizedBox(height: 16),
                   ClipRRect(
@@ -133,6 +134,7 @@ class _BookCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appTextStyles = AppTextStyles.fromTheme(theme);
 
     return Container(
       width: 82,
@@ -174,11 +176,12 @@ class _BookCover extends StatelessWidget {
             bookName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onPrimary,
-              fontFamily: 'serif',
-              fontWeight: FontWeight.w500,
-            ),
+            style: appTextStyles
+                .readingStyle(theme.textTheme.bodySmall)
+                .copyWith(
+                  color: theme.colorScheme.onPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
           ),
         ],
       ),

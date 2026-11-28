@@ -1,5 +1,5 @@
 import '../../domain/entities/bible_chapter.dart';
-import '../dto/passage_request.dart';
+import '../../../../core/constants/bible_constants.dart';
 import '../ports/bible_repository.dart';
 
 class GetBibleChaptersUseCase {
@@ -9,7 +9,7 @@ class GetBibleChaptersUseCase {
 
   Future<List<BibleChapter>> execute({
     required String bookId,
-    String translation = PassageRequest.defaultTranslation,
+    String translation = BibleConstants.defaultTranslation,
   }) {
     return _repository.getChapters(bookId: bookId, translation: translation);
   }

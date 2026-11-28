@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:verbum/features/bible_screen/application/dto/passage_request.dart';
+import 'package:verbum/core/constants/bible_constants.dart';
 import 'package:verbum/features/bible_screen/application/ports/bible_repository.dart';
 import 'package:verbum/features/bible_screen/application/use_cases/get_bible_books_use_case.dart';
 import 'package:verbum/features/bible_screen/application/use_cases/get_bible_chapters_use_case.dart';
@@ -31,7 +31,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.reference, 'John 3');
-    expect(repository.translation, PassageRequest.defaultTranslation);
+    expect(repository.translation, BibleConstants.defaultTranslation);
     expect(
       find.byWidgetPredicate(
         (widget) =>

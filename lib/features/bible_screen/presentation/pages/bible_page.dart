@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/widgets/cards/page_header_card.dart';
 import '../../../../shared/widgets/inputs/search_input.dart';
 import '../../application/use_cases/get_bible_books_use_case.dart';
@@ -261,6 +262,8 @@ class _BiblePageState extends State<BiblePage> {
     required List<BibleBook> books,
     required List<BibleBook> orderedBooks,
   }) {
+    final appTextStyles = AppTextStyles.fromTheme(theme);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -275,12 +278,13 @@ class _BiblePageState extends State<BiblePage> {
         const SizedBox(height: 10),
         Text(
           title,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontFamily: 'serif',
-            fontSize: 26,
-            fontWeight: FontWeight.w500,
-            height: 1.15,
-          ),
+          style: appTextStyles
+              .readingStyle(theme.textTheme.titleLarge)
+              .copyWith(
+                fontSize: 26,
+                fontWeight: FontWeight.w500,
+                height: 1.15,
+              ),
         ),
         const SizedBox(height: 20),
         Divider(height: 1, color: theme.colorScheme.outlineVariant),
@@ -310,6 +314,7 @@ class _BiblePageState extends State<BiblePage> {
   Widget _buildChapterPicker(ThemeData theme) {
     final book = _selectedBook;
     if (book == null) return const SizedBox.shrink();
+    final appTextStyles = AppTextStyles.fromTheme(theme);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -328,11 +333,9 @@ class _BiblePageState extends State<BiblePage> {
         ),
         Text(
           book.name,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontFamily: 'serif',
-            fontSize: 26,
-            fontWeight: FontWeight.w500,
-          ),
+          style: appTextStyles
+              .readingStyle(theme.textTheme.titleLarge)
+              .copyWith(fontSize: 26, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 4),
         Text(
