@@ -11,6 +11,7 @@ import '../../domain/entities/bible_book.dart';
 import '../../domain/entities/bible_passage.dart';
 import '../../domain/exceptions/bible_api_exception.dart';
 import '../widgets/bible_book_card.dart';
+import 'bible_reading_page.dart';
 
 class BiblePage extends StatefulWidget {
   const BiblePage({
@@ -37,7 +38,6 @@ class _BiblePageState extends State<BiblePage> {
   BibleBook? _selectedBook;
   Future<List<BibleChapter>>? _chaptersFuture;
   BibleChapter? _selectedChapter;
-  Future<BiblePassage>? _selectedPassageFuture;
   Future<BiblePassage>? _initialPassageFuture;
 
   @override
@@ -91,6 +91,7 @@ class _BiblePageState extends State<BiblePage> {
   void _selectBook(BibleBook book) {
     setState(() {
       _selectedBook = book;
+      _selectedChapter = null;
       _chaptersFuture = widget.getBibleChaptersUseCase.execute(bookId: book.id);
     });
   }
@@ -100,25 +101,15 @@ class _BiblePageState extends State<BiblePage> {
       _selectedBook = null;
       _chaptersFuture = null;
       _selectedChapter = null;
-      _selectedPassageFuture = null;
     });
   }
 
   void _selectChapter(BibleChapter chapter) {
-    final book = _selectedBook;
-    if (book == null) return;
-
-    setState(() {
-      _selectedChapter = chapter;
-      _selectedPassageFuture = _loadPassage('${book.name} ${chapter.number}');
-    });
+    setState(() => _selectedChapter = chapter);
   }
 
-  void _showChapters() {
-    setState(() {
-      _selectedChapter = null;
-      _selectedPassageFuture = null;
-    });
+  void _returnToChapters() {
+    setState(() => _selectedChapter = null);
   }
 
   void _reloadChapters() {
@@ -130,19 +121,10 @@ class _BiblePageState extends State<BiblePage> {
     });
   }
 
-  void _reloadSelectedPassage() {
-    final book = _selectedBook;
-    final chapter = _selectedChapter;
-    if (book == null || chapter == null) return;
-
-    setState(() {
-      _selectedPassageFuture = _loadPassage('${book.name} ${chapter.number}');
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isReadingChapter = _selectedBook != null && _selectedChapter != null;
 
     return SafeArea(
       child: Padding(
@@ -150,13 +132,16 @@ class _BiblePageState extends State<BiblePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeaderCard(
-              eyebrow: 'Bíblia Sagrada',
-              title: 'O que você quer ler hoje?',
-              subtitle:
-                  'Escolha um livro ou use a pesquisa para encontrar uma passagem.',
-            ),
-            if (widget.initialReference == null && _selectedBook == null) ...[
+            if (!isReadingChapter)
+              const PageHeaderCard(
+                eyebrow: 'Bíblia Sagrada',
+                title: 'O que você quer ler hoje?',
+                subtitle:
+                    'Escolha um livro ou use a pesquisa para encontrar uma passagem.',
+              ),
+            if (!isReadingChapter &&
+                widget.initialReference == null &&
+                _selectedBook == null) ...[
               const SizedBox(height: 24),
               SearchInput(
                 controller: _bookSearchController,
@@ -165,7 +150,7 @@ class _BiblePageState extends State<BiblePage> {
                 onClear: _clearBookSearch,
               ),
               const SizedBox(height: 24),
-            ] else
+            ] else if (!isReadingChapter)
               const SizedBox(height: 24),
             Expanded(
               child: widget.initialReference != null
@@ -174,13 +159,12 @@ class _BiblePageState extends State<BiblePage> {
                       future: _initialPassageFuture,
                       onRetry: _reloadPassage,
                     )
-                  : _selectedChapter != null
-                  ? _buildPassage(
-                      theme,
-                      future: _selectedPassageFuture,
-                      onRetry: _reloadSelectedPassage,
-                      leadingAction: _showChapters,
-                      leadingLabel: _selectedBook?.name,
+                  : _selectedChapter != null && _selectedBook != null
+                  ? BibleReadingPage(
+                      book: _selectedBook!,
+                      chapter: _selectedChapter!,
+                      getPassageUseCase: widget.getPassageUseCase,
+                      onBack: _returnToChapters,
                     )
                   : _selectedBook != null
                   ? _buildChapterPicker(theme)
@@ -334,6 +318,10 @@ class _BiblePageState extends State<BiblePage> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: _showBookCatalog,
+            style: TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              padding: EdgeInsets.zero,
+            ),
             icon: const Icon(Icons.arrow_back_rounded, size: 18),
             label: const Text('Livros'),
           ),
@@ -425,8 +413,6 @@ class _BiblePageState extends State<BiblePage> {
     ThemeData theme, {
     required Future<BiblePassage>? future,
     required VoidCallback onRetry,
-    VoidCallback? leadingAction,
-    String? leadingLabel,
   }) {
     return FutureBuilder<BiblePassage>(
       future: future,
@@ -451,15 +437,6 @@ class _BiblePageState extends State<BiblePage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (leadingAction != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: leadingAction,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                  label: Text(leadingLabel ?? 'Capítulos'),
-                ),
-              ),
             Text(
               passage.reference,
               style: theme.textTheme.titleLarge?.copyWith(

@@ -132,11 +132,21 @@ void main() {
     await tester.tap(find.text('Genesis'));
     await tester.pumpAndSettle();
     expect(find.text('Selecione um capítulo'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byIcon(Icons.arrow_back_rounded)).dx,
+      tester.getTopLeft(find.text('Genesis')).dx,
+    );
 
     await tester.tap(find.text('1'));
     await tester.pumpAndSettle();
 
     expect(repository.reference, 'Genesis 1');
+    expect(find.text('GENESIS'), findsOneWidget);
+    expect(find.text('Genesis, capítulo 1'), findsOneWidget);
+    expect(find.text('O que você quer ler hoje?'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.text('King James Version'), findsNothing);
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -147,6 +157,11 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    await tester.tap(find.byTooltip('Voltar para capítulos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Selecione um capítulo'), findsOneWidget);
   });
 }
 
