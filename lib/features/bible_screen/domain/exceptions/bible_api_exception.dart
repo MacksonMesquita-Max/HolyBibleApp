@@ -1,9 +1,6 @@
+import '../../../../core/domain/exceptions/app_exception.dart';
+
 // Falha ao consultar a API da Bíblia (referência inválida, rede, etc.).
-class BibleApiException implements Exception {
-  const BibleApiException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class BibleApiException extends AppException {
+  const BibleApiException(super.message);
 }

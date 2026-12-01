@@ -1,8 +1,5 @@
-class HarpaApiException implements Exception {
-  const HarpaApiException(this.message);
+import '../../../../core/domain/exceptions/app_exception.dart';
 
-  final String message;
-
-  @override
-  String toString() => message;
+class HarpaApiException extends AppException {
+  const HarpaApiException(super.message);
 }

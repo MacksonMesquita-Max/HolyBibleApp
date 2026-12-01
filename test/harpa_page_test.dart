@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:verbum/features/harpa_screen/application/ports/hymn_repository.dart';
 import 'package:verbum/features/harpa_screen/application/use_cases/get_hymn_by_number_use_case.dart';
+import 'package:verbum/features/harpa_screen/application/use_cases/search_hymns_use_case.dart';
 import 'package:verbum/features/harpa_screen/domain/entities/hymn.dart';
+import 'package:verbum/features/harpa_screen/domain/entities/hymn_page.dart';
+import 'package:verbum/features/harpa_screen/domain/entities/hymn_summary.dart';
 import 'package:verbum/features/harpa_screen/presentation/pages/harpa_page.dart';
 
 void main() {
@@ -14,6 +17,7 @@ void main() {
         home: Scaffold(
           body: HarpaPage(
             getHymnByNumberUseCase: GetHymnByNumberUseCase(repository),
+            searchHymnsUseCase: SearchHymnsUseCase(repository),
             initialHymnNumber: 13,
           ),
         ),
@@ -22,9 +26,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.requestedNumber, 13);
-    expect(find.text('HINO 13'), findsOneWidget);
+    expect(find.text('HINO 013'), findsOneWidget);
     expect(find.text('Jesus Comprou-me'), findsOneWidget);
-    expect(find.text('Letra do hino selecionado.'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText().contains('Letra do hino selecionado.'),
+      ),
+      findsOneWidget,
+    );
   });
 }
 
@@ -45,6 +56,63 @@ class _FakeHymnRepository implements HymnRepository {
           isChorus: false,
         ),
       ],
+    );
+  }
+
+  @override
+  Future<HymnPage> getHymns({
+    required int page,
+    required int limit,
+  }) async {
+    return const HymnPage(
+      hymns: [
+        HymnSummary(number: 1, title: 'Chuvas De Graça'),
+      ],
+      currentPage: 1,
+      totalPages: 1,
+      totalHymns: 1,
+    );
+  }
+
+  @override
+  Future<HymnPage> searchByTitle({
+    required String query,
+    required int page,
+    required int limit,
+  }) async {
+    return const HymnPage(
+      hymns: [],
+      currentPage: 1,
+      totalPages: 1,
+      totalHymns: 0,
+    );
+  }
+
+  @override
+  Future<HymnPage> searchByVerse({
+    required String query,
+    required int page,
+    required int limit,
+  }) async {
+    return const HymnPage(
+      hymns: [],
+      currentPage: 1,
+      totalPages: 1,
+      totalHymns: 0,
+    );
+  }
+
+  @override
+  Future<HymnPage> searchByNumber({
+    required int number,
+    required int page,
+    required int limit,
+  }) async {
+    return const HymnPage(
+      hymns: [],
+      currentPage: 1,
+      totalPages: 1,
+      totalHymns: 0,
     );
   }
 }
