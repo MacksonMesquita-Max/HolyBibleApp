@@ -50,4 +50,18 @@ class HarpaApiRepository implements HymnRepository {
     );
     return model.toEntity();
   }
+
+  @override
+  Future<HymnPage> searchByNumber({
+    required int number,
+    required int page,
+    required int limit,
+  }) async {
+    final model = await _remoteDataSource.searchByNumber(
+      number: number,
+      page: page,
+      limit: limit,
+    );
+    return model.toEntity();
+  }
 }

@@ -128,4 +128,34 @@ class HarpaRemoteDataSource {
       throw HarpaApiException(error.message);
     }
   }
+
+  Future<HymnListPageModel> searchByNumber({
+    required int number,
+    required int page,
+    required int limit,
+  }) async {
+    try {
+      final response = await _dioClient.dio.get<Map<String, dynamic>>(
+        HarpaApiEndpoints.searchByNumber(number, page: page, limit: limit),
+      );
+      final data = response.data;
+
+      if (data == null) {
+        throw const HarpaApiException('Resposta vazia da API da Harpa.');
+      }
+
+      final apiError = data['error'];
+      if (apiError != null) {
+        throw HarpaApiException(apiError.toString());
+      }
+
+      return HymnListPageModel.fromResponse(data);
+    } on DioException {
+      throw const HarpaApiException(
+        'Não foi possível buscar os hinos. Verifique sua conexão.',
+      );
+    } on FormatException catch (error) {
+      throw HarpaApiException(error.message);
+    }
+  }
 }

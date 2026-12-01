@@ -20,4 +20,10 @@ abstract interface class HymnRepository {
     required int page,
     required int limit,
   });
+
+  Future<HymnPage> searchByNumber({
+    required int number,
+    required int page,
+    required int limit,
+  });
 }

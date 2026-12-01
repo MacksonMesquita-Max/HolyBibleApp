@@ -2,7 +2,7 @@ class HymnSearchRequest {
   const HymnSearchRequest({
     this.query,
     this.page = 1,
-    this.limit = 7,
+    this.limit = 8,
     this.sortOrder = 'asc',
   });
 

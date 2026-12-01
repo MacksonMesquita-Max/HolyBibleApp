@@ -1,18 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/widgets/cards/page_header_card.dart';
 import '../../../../shared/widgets/inputs/search_input.dart';
 import '../../../../shared/widgets/pagination/pagination_controls.dart';
 import '../../application/dto/hymn_search_request.dart';
 import '../../application/use_cases/get_hymn_by_number_use_case.dart';
 import '../../application/use_cases/search_hymns_use_case.dart';
-import '../../domain/entities/hymn.dart';
 import '../../domain/entities/hymn_page.dart';
 import '../../domain/exceptions/harpa_api_exception.dart';
 import '../widgets/hymn_card.dart';
+import 'hymn_reading_page.dart';
 
-const int _hymnsPerPage = 7;
+const int _hymnsPerPage = 8;
 
 class HarpaPage extends StatefulWidget {
   const HarpaPage({
@@ -32,11 +33,8 @@ class HarpaPage extends StatefulWidget {
 
 class _HarpaPageState extends State<HarpaPage> {
   late final TextEditingController _searchController;
-
-  // Estado do hino selecionado (por initialHymnNumber ou por busca numérica)
-  Future<Hymn>? _selectedHymnFuture;
-
-  // Estado da lista (paginação normal ou resultados de busca)
+  Timer? _searchDebounce;
+  int? _selectedHymnNumber;
   int _currentPage = 1;
   String _searchQuery = '';
   Future<HymnPage>? _hymnPageFuture;
@@ -50,14 +48,15 @@ class _HarpaPageState extends State<HarpaPage> {
     final hymnNumber = widget.initialHymnNumber;
 
     if (hymnNumber != null) {
-      _selectedHymnFuture = widget.getHymnByNumberUseCase.execute(hymnNumber);
+      _selectedHymnNumber = hymnNumber;
     } else {
-      _loadHymns(const HymnSearchRequest());
+      _loadHymns(const HymnSearchRequest(limit: _hymnsPerPage));
     }
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -65,15 +64,20 @@ class _HarpaPageState extends State<HarpaPage> {
   void _loadHymns(HymnSearchRequest request) {
     setState(() {
       _currentPage = request.page;
-      _selectedHymnFuture = null;
+      _selectedHymnNumber = null;
       _hymnPageFuture = widget.searchHymnsUseCase.execute(request);
     });
   }
 
-  void _loadHymnByNumber(int number) {
+  void _openHymn(int number) {
     setState(() {
-      _hymnPageFuture = null;
-      _selectedHymnFuture = widget.getHymnByNumberUseCase.execute(number);
+      _selectedHymnNumber = number;
+    });
+  }
+
+  void _returnToList() {
+    setState(() {
+      _selectedHymnNumber = null;
     });
   }
 
@@ -95,17 +99,18 @@ class _HarpaPageState extends State<HarpaPage> {
   }
 
   void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      _performSearch(query);
+    });
+  }
+
+  void _performSearch(String query) {
     final trimmed = query.trim();
     _searchQuery = trimmed;
 
     if (trimmed.isEmpty) {
-      _loadHymns(const HymnSearchRequest());
-      return;
-    }
-
-    final number = int.tryParse(trimmed);
-    if (number != null) {
-      _loadHymnByNumber(number);
+      _loadHymns(const HymnSearchRequest(limit: _hymnsPerPage));
       return;
     }
 
@@ -113,14 +118,15 @@ class _HarpaPageState extends State<HarpaPage> {
   }
 
   void _clearSearch() {
+    _searchDebounce?.cancel();
     _searchController.clear();
-    _onSearchChanged('');
+    _performSearch('');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isViewingHymn = _selectedHymnFuture != null;
+    final isViewingHymn = _selectedHymnNumber != null;
 
     return SafeArea(
       child: Padding(
@@ -144,8 +150,12 @@ class _HarpaPageState extends State<HarpaPage> {
               const SizedBox(height: 24),
             ],
             Expanded(
-              child: _selectedHymnFuture != null
-                  ? _buildHymnFuture(theme, _selectedHymnFuture!)
+              child: isViewingHymn
+                  ? HymnReadingPage(
+                      hymnNumber: _selectedHymnNumber!,
+                      getHymnByNumberUseCase: widget.getHymnByNumberUseCase,
+                      onBack: _returnToList,
+                    )
                   : _buildHymnList(theme),
             ),
           ],
@@ -201,7 +211,7 @@ class _HarpaPageState extends State<HarpaPage> {
                   return HymnCard(
                     number: hymn.number,
                     title: hymn.title,
-                    onTap: () => _loadHymnByNumber(hymn.number),
+                    onTap: () => _openHymn(hymn.number),
                   );
                 },
               ),
@@ -215,43 +225,6 @@ class _HarpaPageState extends State<HarpaPage> {
             ),
           ],
         );
-      },
-    );
-  }
-
-  Widget _buildHymnFuture(ThemeData theme, Future<Hymn> future) {
-    return FutureBuilder<Hymn>(
-      future: future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (snapshot.hasError) {
-          final error = snapshot.error;
-          final message = error is HarpaApiException
-              ? error.message
-              : 'Não foi possível carregar este hino.';
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ),
-          );
-        }
-
-        final hymn = snapshot.data;
-        if (hymn == null) {
-          return _buildEmptyState(theme);
-        }
-
-        return _buildHymn(theme, hymn);
       },
     );
   }
@@ -289,75 +262,6 @@ class _HarpaPageState extends State<HarpaPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildHymn(ThemeData theme, Hymn hymn) {
-    final appTextStyles = AppTextStyles.fromTheme(theme);
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'HINO ${hymn.number}',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            hymn.title,
-            style: appTextStyles
-                .readingStyle(theme.textTheme.headlineSmall)
-                .copyWith(fontWeight: FontWeight.w600),
-          ),
-          if (hymn.author.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              hymn.author,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-          const SizedBox(height: 24),
-          for (final verse in hymn.verses) ...[
-            Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (verse.isChorus)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          'CORO',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ),
-                    Text(
-                      verse.lyrics,
-                      style: appTextStyles
-                          .readingStyle(theme.textTheme.bodyLarge)
-                          .copyWith(height: 1.6),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

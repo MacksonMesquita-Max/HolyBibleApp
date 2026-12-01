@@ -26,9 +26,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.requestedNumber, 13);
-    expect(find.text('HINO 13'), findsOneWidget);
+    expect(find.text('HINO 013'), findsOneWidget);
     expect(find.text('Jesus Comprou-me'), findsOneWidget);
-    expect(find.text('Letra do hino selecionado.'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText().contains('Letra do hino selecionado.'),
+      ),
+      findsOneWidget,
+    );
   });
 }
 
@@ -84,6 +91,20 @@ class _FakeHymnRepository implements HymnRepository {
   @override
   Future<HymnPage> searchByVerse({
     required String query,
+    required int page,
+    required int limit,
+  }) async {
+    return const HymnPage(
+      hymns: [],
+      currentPage: 1,
+      totalPages: 1,
+      totalHymns: 0,
+    );
+  }
+
+  @override
+  Future<HymnPage> searchByNumber({
+    required int number,
     required int page,
     required int limit,
   }) async {

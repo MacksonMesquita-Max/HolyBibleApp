@@ -6,6 +6,7 @@ import '../../domain/entities/hymn_summary.dart';
 /// Caso de uso unificado para listagem e busca de hinos.
 ///
 /// Quando a query está vazia, retorna a listagem normal.
+/// Quando a query é um número, busca por número (retorna lista).
 /// Quando a query é um texto, busca por título E letra em paralelo
 /// e combina os resultados, removendo hinos duplicados.
 class SearchHymnsUseCase {
@@ -33,6 +34,15 @@ class SearchHymnsUseCase {
     }
 
     final query = request.trimmedQuery;
+    final number = int.tryParse(query);
+
+    if (number != null) {
+      return _repository.searchByNumber(
+        number: number,
+        page: request.page,
+        limit: request.limit,
+      );
+    }
 
     final titleFuture = _repository.searchByTitle(
       query: query,
