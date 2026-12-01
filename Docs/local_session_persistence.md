@@ -94,9 +94,20 @@ A persistência pertence à feature `authentication_screen`, porque os
 dados descrevem a sessão e o perfil autenticado localmente. Não será
 criada uma feature separada de sessão nesta etapa.
 
+A entidade que representa o usuário autenticado (`AppUser`) é
+**compartilhada entre múltiplas features** (autenticação, home e, no
+futuro, perfil/configurações). Por esse motivo, ela vive em
+`core/domain/entities/` como um ponto único de verdade, e não dentro de
+uma feature específica. As demais camadas da feature de autenticação
+(datasource, repositório, casos de uso) permanecem dentro de
+`authentication_screen`.
+
 Estrutura planejada:
 
 ```text
+lib/core/domain/entities/
+  app_user.dart                  ← entidade compartilhada do usuário
+
 lib/features/authentication_screen/
   application/
     ports/
@@ -110,9 +121,6 @@ lib/features/authentication_screen/
       local_session_data_source.dart
     repositories/
       local_authentication_repository.dart
-  domain/
-    entities/
-      user_session.dart
 ```
 
 Os nomes são uma proposta de organização e poderão ser ajustados para
@@ -130,8 +138,10 @@ Responsabilidades:
   diretamente.
 - **Application:** define as operações de entrar, restaurar e encerrar a
   sessão através de casos de uso e contratos.
-- **Domain:** representa a sessão local com os dados necessários à
-  aplicação, sem conhecer a biblioteca de armazenamento.
+- **Domain (core):** a entidade `AppUser` representa o usuário
+  autenticado localmente com os dados necessários à aplicação, sem
+  conhecer a biblioteca de armazenamento. Por ser compartilhada, fica
+  em `core/domain/entities/`.
 - **Data:** implementa o acesso local e o contrato do repositório.
 - **App:** compõe os módulos, coordena a navegação global e entrega
   callbacks entre telas. Não deixa uma feature acessar os arquivos
@@ -198,14 +208,15 @@ abstract interface class AuthenticationRepository {
     required String password,
   });
 
-  Future<String?> restoreSession();
+  Future<AppUser?> restoreSession();
 
   Future<void> signOut();
 }
 ```
 
-`restoreSession` retorna o nome salvo somente quando houver uma sessão
-válida. O contrato não expõe `SharedPreferences` nem outros detalhes de
+`restoreSession` retorna um `AppUser` (entidade compartilhada em
+`core/domain/entities/`) somente quando houver uma sessão válida. O
+contrato não expõe `SharedPreferences` nem outros detalhes de
 implementação.
 
 O datasource local deverá oferecer operações equivalentes a:
@@ -227,7 +238,7 @@ uso uma única vez e injetá-los nos módulos necessários.
 O `AppRouter` ou um coordenador no nível `app` deverá:
 
 - Executar a restauração após a splash.
-- Manter o nome atual em memória para alimentar as telas que precisam
+- Manter o `AppUser` atual em memória para alimentar as telas que precisam
   dele.
 - Abrir a Home quando a restauração tiver sucesso.
 - Abrir o login quando não houver sessão.
@@ -284,7 +295,7 @@ ou outros dados sensíveis.
 
 - Um login válido persiste o nome depois do sucesso mockado.
 - Um login inválido não cria sessão.
-- A restauração retorna o nome salvo.
+- A restauração retorna o `AppUser` salvo.
 - O logout remove a sessão.
 - Nenhum fluxo persiste a senha.
 - Falhas de leitura, escrita e remoção são propagadas ou convertidas para
@@ -327,6 +338,7 @@ ou outros dados sensíveis.
 ## 13. Referências
 
 - `Docs/feature_first_architecture.md`
+- `lib/core/domain/entities/app_user.dart`
 - `lib/features/authentication_screen/`
 - `lib/features/splash_screen/`
 - `lib/features/library_screen/`
