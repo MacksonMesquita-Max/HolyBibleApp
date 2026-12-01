@@ -106,6 +106,10 @@ class AppRouter {
         onSearch: () {
           Navigator.of(context).pushNamed<void>(searchRoute);
         },
+        showSaveAction:
+            currentDestination == AppNavigationDestination.bible ||
+            currentDestination == AppNavigationDestination.harpa,
+        onSave: () {},
       ),
       settings: settings,
     );

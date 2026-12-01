@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/constants/app_responsive.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
+import '../../../../shared/widgets/reading/reading_verse_highlight.dart';
+import '../../../../shared/widgets/reading/verse_selection_hint.dart';
 import '../../application/dto/passage_request.dart';
 import '../../application/use_cases/get_passage_use_case.dart';
 import '../../domain/entities/bible_book.dart';
@@ -29,6 +32,7 @@ class BibleReadingPage extends StatefulWidget {
 
 class _BibleReadingPageState extends State<BibleReadingPage> {
   late Future<BiblePassage> _passageFuture;
+  final Set<int> _selectedVerses = {};
 
   @override
   void initState() {
@@ -176,24 +180,47 @@ class _BibleReadingPageState extends State<BibleReadingPage> {
           ),
           const SizedBox(height: 30),
           for (var index = 0; index < passage.verses.length; index++) ...[
-            Text.rich(
-              TextSpan(
-                style: verseStyle,
-                children: [
-                  TextSpan(
-                    text: '${passage.verses[index].verse}  ',
-                    style: verseStyle.copyWith(
-                      color: theme.colorScheme.secondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
+            ReadingVerseHighlight(
+              key: ValueKey('bible-verse-${passage.verses[index].verse}'),
+              isSelected: _selectedVerses.contains(passage.verses[index].verse),
+              onTap: () {
+                setState(() {
+                  final verseNumber = passage.verses[index].verse;
+                  if (!_selectedVerses.add(verseNumber)) {
+                    _selectedVerses.remove(verseNumber);
+                  }
+                });
+              },
+              child: Text.rich(
+                TextSpan(
+                  style: verseStyle.copyWith(
+                    color: _selectedVerses.contains(passage.verses[index].verse)
+                        ? AppColors.verseHighlightForeground
+                        : theme.colorScheme.onSurface,
                   ),
-                  TextSpan(text: passage.verses[index].text.trim()),
-                ],
+                  children: [
+                    TextSpan(
+                      text: '${passage.verses[index].verse}  ',
+                      style: verseStyle.copyWith(
+                        color:
+                            _selectedVerses.contains(
+                              passage.verses[index].verse,
+                            )
+                            ? AppColors.verseHighlightForeground
+                            : theme.colorScheme.secondary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    TextSpan(text: passage.verses[index].text.trim()),
+                  ],
+                ),
               ),
             ),
             if (index < passage.verses.length - 1) const SizedBox(height: 12),
           ],
+          const SizedBox(height: 24),
+          const VerseSelectionHint(),
           SizedBox(height: horizontalPadding),
         ],
       ),
