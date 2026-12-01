@@ -1,9 +1,6 @@
+import '../../../../core/domain/exceptions/app_exception.dart';
+
 // Falha ao obter o versículo do dia (rede, resposta inválida, etc.).
-class DailyVerseException implements Exception {
-  const DailyVerseException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class DailyVerseException extends AppException {
+  const DailyVerseException(super.message);
 }
