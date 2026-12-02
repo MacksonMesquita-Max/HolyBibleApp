@@ -154,6 +154,7 @@ shared/
 │   └── portuguese_date_formatter.dart
 └── widgets/
     ├── buttons/
+    │   ├── app_back_button.dart
     │   ├── icon_action_button.dart
     │   ├── primary_button.dart
     │   ├── secondary_button.dart
@@ -199,6 +200,14 @@ componentes Material do Flutter.
 | `SecondaryButton` | Ação secundária, como sair do app |
 | `TextActionButton` | Ação textual, como recuperar senha ou tentar novamente |
 | `IconActionButton` | Ação representada por ícone, como buscar ou alternar a visibilidade da senha |
+| `AppBackButton` | Navegação para a tela anterior, exibindo uma seta de voltar |
+
+`AppBackButton` encapsula o `IconButton` com `Icons.arrow_back_rounded`,
+alinhado à esquerda, recebendo `onPressed` (obrigatório) e `tooltip`
+(opcional, padrão "Voltar"). Ele é usado pelas telas de leitura da
+Bíblia, leitura de hino e pelas páginas de itens salvos da Biblioteca.
+O `PageHeaderCard` também aceita um `onBack` opcional e renderiza o
+`AppBackButton` internamente quando fornecido.
 
 Estilos específicos podem ser passados como configuração visual. O
 componente compartilhado não deve conter lógica de negócio nem conhecer
@@ -683,9 +692,10 @@ feature e reutilize-a internamente.
     reutilizáveis. Os endpoints das APIs externas e o cliente HTTP
     genérico ficam em `core/infrastructure/network/`.
 -   `shared/`: componentes genéricos, extensões, formatadores e helpers
-    sem regras de negócio. Os quatro estilos de botão ficam em
-    `shared/widgets/buttons/`; widgets específicos da Home continuam na
-    própria feature.
+    sem regras de negócio. Os estilos de botão (`PrimaryButton`,
+    `SecondaryButton`, `TextActionButton`, `IconActionButton` e
+    `AppBackButton`) ficam em `shared/widgets/buttons/`; widgets
+    específicos da Home continuam na própria feature.
 -   `features/`: funcionalidades organizadas por domínio, cada uma com
     apresentação, aplicação, domínio, dados e, quando necessário, um
     módulo público de entrada.

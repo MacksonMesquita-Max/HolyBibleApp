@@ -57,7 +57,7 @@ Regras principais:
 -   Widgets genéricos ficam em `shared/`; componentes exclusivos de uma
     funcionalidade permanecem dentro da feature proprietária.
 -   Os botões visuais usam `PrimaryButton`, `SecondaryButton`,
-    `TextActionButton` ou `IconActionButton`, em
+    `TextActionButton`, `IconActionButton` ou `AppBackButton`, em
     `shared/widgets/buttons/`.
 
 O documento completo está em
