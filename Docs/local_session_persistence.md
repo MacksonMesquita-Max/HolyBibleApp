@@ -10,6 +10,8 @@ O comportamento esperado é:
 
 - Após um login local bem-sucedido, o app mantém o nome informado no
   dispositivo.
+- A foto escolhida na Biblioteca é copiada para o armazenamento privado do
+  app e reaparece na Biblioteca e na barra superior após reiniciar.
 - Ao fechar e abrir o app novamente, a pessoa continua na sessão e segue
   para a Home sem precisar preencher o login outra vez.
 - Ao selecionar **Sair do app** na Biblioteca, o app remove os dados da
@@ -27,13 +29,14 @@ O login é mockado:
 - `MockAuthenticationRepository` aguarda brevemente e considera o login
   concluído, sem validar credenciais contra um servidor.
 - Após o sucesso do login mockado, `LocalAuthenticationRepository`
-  persiste somente o nome completo.
+  persiste o nome completo; a foto de perfil é salva posteriormente na
+  Biblioteca, quando selecionada.
 - A splash solicita ao `AppRouter` a restauração da sessão; uma sessão
   válida abre a Home, e a ausência ou invalidade abre o login.
 - O botão de saída da Biblioteca pede confirmação e encerra a sessão
   local antes de retornar ao login.
-- O logout remove a chave da sessão e os registros de hinos e versículos
-  salvos.
+- O logout remove o nome e a foto da sessão, além dos registros de hinos e
+  versículos salvos.
 - O card “Sua jornada” na Home usa valores demonstrativos fixos; o
   progresso de leitura ainda não é salvo nem restaurado.
 
@@ -44,14 +47,16 @@ conveniência**, não uma autenticação real nem uma barreira de segurança.
 
 ### 3.1. Dados da sessão
 
-Na primeira implementação, a sessão persistida terá somente o nome
-completo necessário para personalizar a Home.
+Na implementação atual, a sessão persiste o nome completo necessário para
+personalizar a Home e, quando selecionada, a foto de perfil. A senha nunca
+é persistida.
 
 | Dado | Persistir? | Remover ao sair? | Motivo |
 |---|---:|---:|---|
 | Nome completo | Sim | Sim | Restaurar a saudação e identificar a sessão local |
 | Senha | Não | Não se aplica | Não é necessária para restaurar a sessão e não deve ser armazenada |
 | Estado de sessão | Derivado do nome válido salvo | Sim | Evita manter um indicador duplicado que possa divergir do perfil |
+| Foto de perfil | Caminho local, se selecionada | Sim | Identifica visualmente a pessoa na Biblioteca e na barra superior |
 | Cache de conteúdo bíblico público | Não faz parte da sessão | Não por padrão | O conteúdo não pertence a uma identidade local |
 | Preferências globais do app | Não faz parte da sessão | Não por padrão | Devem sobreviver ao logout, salvo decisão futura |
 | Hinos e versículos salvos | Sim | Sim | Devem ser removidos do dispositivo ao encerrar a sessão |
@@ -62,8 +67,10 @@ ausente ou inválido, o app deverá tratar a pessoa como desconectada.
 
 ### 3.2. Armazenamento
 
-Para o nome e outros valores pequenos e não sensíveis, é usado o pacote
-`shared_preferences`.
+Para o nome, o caminho da foto e outros valores pequenos e não sensíveis,
+é usado o pacote `shared_preferences`. Os bytes da foto são copiados para
+o diretório privado de suporte do aplicativo, obtido com `path_provider`;
+o app não depende do caminho temporário retornado pela galeria.
 
 Esse armazenamento:
 
@@ -116,6 +123,7 @@ lib/features/authentication_screen/
     use_cases/
       sign_in_with_email_use_case.dart  ← nome de arquivo legado
       restore_session_use_case.dart
+      save_profile_photo_use_case.dart
       sign_out_use_case.dart
   data/
     datasources/
@@ -130,17 +138,18 @@ arquivo legado `sign_in_with_email_use_case.dart`; o nome da classe e o
 fluxo já trabalham com nome completo, e a renomeação do arquivo pode ser
 feita em uma limpeza posterior.
 
-O `LocalSessionDataSource` centraliza a chave
-`verbum.auth.session.full_name` e remove apenas essa entrada ao encerrar a
-sessão.
+O `LocalSessionDataSource` centraliza as chaves
+`verbum.auth.session.full_name` e
+`verbum.auth.session.profile_photo_path`, além de copiar e remover a foto
+do diretório privado do aplicativo.
 
 Responsabilidades:
 
 - **Presentation:** coleta os dados do formulário e apresenta os estados
   de carregamento e erro. Não lê nem grava `SharedPreferences`
   diretamente.
-- **Application:** define as operações de entrar, restaurar e encerrar a
-  sessão através de casos de uso e contratos.
+- **Application:** define as operações de entrar, restaurar, atualizar a
+  foto e encerrar a sessão através de casos de uso e contratos.
 - **Domain (core):** a entidade `AppUser` representa o usuário
   autenticado localmente com os dados necessários à aplicação, sem
   conhecer a biblioteca de armazenamento. Por ser compartilhada, fica
@@ -161,6 +170,10 @@ Responsabilidades:
 5. A tela sinaliza o sucesso ao nível `app`.
 6. O router mantém o usuário atual em memória e abre a Home.
 
+A foto é selecionada posteriormente na Biblioteca, copiada para o
+armazenamento privado do app e associada à sessão ativa. A miniatura da
+barra superior e o avatar da Biblioteca observam o mesmo estado.
+
 O app só deverá navegar para a Home depois que a gravação local terminar
 com sucesso. A senha pode permanecer na memória apenas durante o envio do
 formulário e não deverá ser escrita no armazenamento local ou em logs.
@@ -169,7 +182,8 @@ formulário e não deverá ser escrita no armazenamento local ou em logs.
 
 1. O app apresenta a splash.
 2. Ao concluir a animação, o nível `app` solicita a restauração da sessão.
-3. O repositório lê o nome salvo e valida o valor.
+3. O repositório lê e valida o nome salvo e recupera o caminho da foto,
+   se o arquivo ainda existir.
 4. Se houver uma sessão válida, o router atualiza o usuário em memória e
    navega para a Home.
 5. Se não houver sessão válida, navega para o login.
@@ -191,9 +205,10 @@ caso de uso, sem fazer a splash acessar diretamente o datasource.
    composição do app.
 5. O `app` remove os hinos e versículos salvos através do serviço da
    Biblioteca.
-6. O `app` chama o caso de uso de encerramento de sessão e o repositório
-   remove o nome salvo.
-7. Após as remoções, o `app` limpa o usuário mantido em memória e navega para
+6. O `app` chama o caso de uso de encerramento de sessão; o repositório
+   remove o nome, o caminho e o arquivo local da foto.
+7. Após as remoções, o `app` limpa o usuário e a miniatura mantidos em
+   memória e navega para
    o login, removendo as rotas anteriores.
 
 A lógica de persistência não deverá ficar dentro do botão compartilhado
@@ -214,6 +229,8 @@ abstract interface class AuthenticationRepository {
 
   Future<AppUser?> restoreSession();
 
+  Future<String> saveProfilePhoto(String sourcePath);
+
   Future<void> signOut();
 }
 ```
@@ -228,11 +245,14 @@ O datasource local oferece operações equivalentes a:
 ```dart
 Future<void> saveFullName(String fullName);
 Future<String?> readFullName();
+Future<String> saveProfilePhoto(String sourcePath);
+Future<String?> readProfilePhotoPath();
 Future<void> clearSession();
 ```
 
-Os exemplos são ilustrativos; a implementação deve seguir os tipos e o
-padrão `Result<T>` adotados no restante do projeto quando aplicável.
+`restoreSession` inclui o caminho da foto no `AppUser` quando o arquivo
+local ainda existe. Se o arquivo estiver ausente, o caminho inválido é
+removido e a sessão continua válida sem foto.
 
 ## 7. Composição e Navegação
 
@@ -245,6 +265,9 @@ O `AppRouter`, como coordenador no nível `app`:
 - Executa a restauração após a splash.
 - Mantém o `AppUser` atual em memória para alimentar as telas que precisam
   dele.
+- Mantém o caminho da foto em um `ValueNotifier` compartilhado pela
+  Biblioteca e pelo `AppShell`, para sincronizar o avatar grande e a
+  miniatura da barra superior.
 - Abre a Home quando a restauração tiver sucesso.
 - Abre o login quando não houver sessão.
 - Fornece à Biblioteca uma ação de logout que execute o caso de uso e
@@ -260,8 +283,8 @@ O logout remove os dados da sessão e os dados pessoais da Biblioteca.
 
 Comportamento atual:
 
-- **Remover:** nome completo salvo, estado local da sessão, hinos salvos e
-  versículos salvos.
+- **Remover:** nome completo, estado local da sessão, arquivo/caminho da
+  foto de perfil, hinos salvos e versículos salvos.
 - **Não remover por padrão:** preferências globais e conteúdo bíblico
   público em cache.
 - **Ainda não persistir:** progresso de leitura. O card “Sua jornada”
@@ -279,6 +302,8 @@ armazenamento do app.
   segue para o login.
 - **Falha ao salvar após o login:** não abrir a Home como se a sessão
   persistida tivesse sido criada; apresentar uma mensagem recuperável.
+- **Falha ao persistir a foto:** manter o avatar anterior e informar que a
+  foto não pôde ser atualizada.
 - **Falha ao remover favoritos ou sessão durante o logout:** manter a
   pessoa na tela atual, informar o erro e não afirmar que o logout foi
   concluído.
@@ -292,9 +317,12 @@ Os testes existentes cobrem:
 
 - Persistência do nome somente após sucesso do login mockado.
 - Restauração de nome válido e remoção de nome inválido.
+- Cópia do arquivo da foto para o armazenamento privado, restauração do
+  caminho e remoção do arquivo ao limpar a sessão.
 - Remoção da chave de sessão sem apagar preferências fora da sessão.
 - Remoção das chaves de hinos e versículos salvos, sem apagar outras
   preferências do app.
+- Sincronização da miniatura da barra com o caminho atual da foto.
 - Diálogo de confirmação na Biblioteca, incluindo cancelamento.
 - Inicialização sem sessão e restauração para a Home com sessão válida.
 
@@ -303,7 +331,8 @@ para o retorno de erro do logout, que deve manter a pessoa na Biblioteca.
 
 ## 11. Implementação
 
-1. `shared_preferences` já é dependência do app para favoritos e sessão.
+1. `shared_preferences` persiste os dados pequenos da sessão e os
+   favoritos; `path_provider` fornece o diretório privado da foto.
 2. `AppUser`, o contrato de autenticação, datasource local, repositório e
    casos de uso de restauração/logout estão implementados.
 3. O login persiste o nome depois do sucesso do fluxo mockado.
@@ -311,8 +340,11 @@ para o retorno de erro do logout, que deve manter a pessoa na Biblioteca.
    coordena restauração, navegação e logout.
 5. A Biblioteca usa o diálogo compartilhado em
    `lib/shared/widgets/dialogs/confirmation_dialog.dart`.
-6. Testes cobrem persistência, restauração, confirmação e limpeza dos
-   dados pessoais, preservando preferências globais.
+6. O seletor salva a foto através da feature de autenticação; o `AppRouter`
+   atualiza o estado observado pela barra superior e pela Biblioteca.
+7. Testes cobrem persistência, restauração, sincronização visual,
+   confirmação e limpeza dos dados pessoais, preservando preferências
+   globais.
 
 ## 12. Critérios de Aceite
 
@@ -320,6 +352,8 @@ para o retorno de erro do logout, que deve manter a pessoa na Biblioteca.
 - Um login mockado bem-sucedido persiste o nome, mas nunca a senha.
 - Fechar e reabrir o app com uma sessão válida leva à Home.
 - A Home mostra o nome restaurado.
+- A foto selecionada reaparece na Biblioteca e na barra superior após
+  reiniciar o app.
 - O botão da Biblioteca encerra a sessão, limpa os dados definidos e
   retorna ao login.
 - Falhas de persistência não deixam a navegação em um estado inconsistente.

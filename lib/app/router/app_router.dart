@@ -13,6 +13,7 @@ class AppRouter {
 
   final AppDependencies _dependencies;
   AppUser? _currentUser;
+  final ValueNotifier<String?> _profilePhotoPath = ValueNotifier(null);
 
   static const String splashRoute = '/';
   static const String loginRoute = '/login';
@@ -73,11 +74,25 @@ class AppRouter {
             onOpenSavedVerses: () async {
               await Navigator.of(context).pushNamed<void>(savedVersesRoute);
             },
+            profilePhotoPath: _profilePhotoPath,
+            onProfilePhotoSelected: (sourcePath) async {
+              final photoPath = await _dependencies.authenticationModule
+                  .saveProfilePhoto(sourcePath);
+              final user = _currentUser;
+              if (user != null) {
+                _currentUser = AppUser(
+                  fullName: user.fullName,
+                  profilePhotoPath: photoPath,
+                );
+              }
+              _profilePhotoPath.value = photoPath;
+            },
             onSignOut: () async {
               try {
                 await _dependencies.libraryModule.clearSavedItems();
                 await _dependencies.authenticationModule.signOut();
                 _currentUser = null;
+                _profilePhotoPath.value = null;
                 if (!context.mounted) return;
                 Navigator.of(
                   context,
@@ -144,6 +159,7 @@ class AppRouter {
           builder: (_) => _dependencies.authenticationModule.buildLoginPage(
             onAuthenticated: (userName) {
               _currentUser = AppUser(fullName: userName);
+              _profilePhotoPath.value = null;
             },
           ),
           settings: settings,
@@ -163,6 +179,7 @@ class AppRouter {
           context,
           currentDestination,
         ),
+        profilePhotoPath: _profilePhotoPath,
         onSearch: () {
           Navigator.of(context).pushNamed<void>(searchRoute);
         },
@@ -180,12 +197,14 @@ class AppRouter {
       final user = await _dependencies.authenticationModule.restoreSession();
       if (!context.mounted) return;
       _currentUser = user;
+      _profilePhotoPath.value = user?.profilePhotoPath;
       Navigator.of(
         context,
       ).pushReplacementNamed(user == null ? loginRoute : homeRoute);
     } catch (_) {
       if (!context.mounted) return;
       _currentUser = null;
+      _profilePhotoPath.value = null;
       Navigator.of(context).pushReplacementNamed(loginRoute);
     }
   }

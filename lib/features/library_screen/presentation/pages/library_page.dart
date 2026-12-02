@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/application/services/saved_items_service.dart';
@@ -13,6 +14,8 @@ class LibraryPage extends StatefulWidget {
     required this.onOpenSavedHymns,
     required this.onOpenSavedVerses,
     required this.onSignOut,
+    required this.profilePhotoPath,
+    required this.onProfilePhotoSelected,
     super.key,
   });
 
@@ -20,6 +23,8 @@ class LibraryPage extends StatefulWidget {
   final Future<void> Function() onOpenSavedHymns;
   final Future<void> Function() onOpenSavedVerses;
   final Future<void> Function() onSignOut;
+  final ValueListenable<String?> profilePhotoPath;
+  final Future<void> Function(String sourcePath) onProfilePhotoSelected;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -84,7 +89,15 @@ class _LibraryPageState extends State<LibraryPage> {
                   'Seus versículos, anotações e conteúdos favoritos em um só lugar.',
             ),
             const SizedBox(height: 24),
-            const Center(child: ProfileAvatarPicker()),
+            ValueListenableBuilder<String?>(
+              valueListenable: widget.profilePhotoPath,
+              builder: (context, photoPath, _) => Center(
+                child: ProfileAvatarPicker(
+                  profilePhotoPath: photoPath,
+                  onPhotoSelected: widget.onProfilePhotoSelected,
+                ),
+              ),
+            ),
             const SizedBox(height: 24),
             FutureBuilder<(int, int)>(
               future: _countsFuture,

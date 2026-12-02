@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -7,27 +9,29 @@ class VerbumTopBar extends StatelessWidget implements PreferredSizeWidget {
   const VerbumTopBar({
     required this.logoAsset,
     required this.onSearch,
+    this.profilePhotoPath,
     this.showSaveAction = false,
     this.onSave,
     super.key,
   });
 
-  static const double _height = 64;
+  static const double height = 64;
 
   final String logoAsset;
   final VoidCallback onSearch;
+  final String? profilePhotoPath;
   final bool showSaveAction;
   final VoidCallback? onSave;
 
   @override
-  Size get preferredSize => const Size.fromHeight(_height);
+  Size get preferredSize => const Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return AppBar(
-      toolbarHeight: _height,
+      toolbarHeight: height,
       centerTitle: false,
       automaticallyImplyLeading: false,
       titleSpacing: 20,
@@ -77,6 +81,24 @@ class VerbumTopBar extends StatelessWidget implements PreferredSizeWidget {
                 side: BorderSide(color: theme.colorScheme.outlineVariant),
               ),
             ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: CircleAvatar(
+            key: const ValueKey('top-bar-profile-avatar'),
+            radius: 16,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            backgroundImage: profilePhotoPath == null
+                ? null
+                : FileImage(File(profilePhotoPath!)),
+            child: profilePhotoPath == null
+                ? Icon(
+                    Icons.person_outline_rounded,
+                    size: 19,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )
+                : null,
           ),
         ),
       ],

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../core/application/services/saved_items_service.dart';
 import '../../core/domain/entities/saved_bible_verse.dart';
 import '../../core/domain/entities/saved_hymn.dart';
@@ -18,12 +20,16 @@ class LibraryScreenModule {
     required Future<void> Function() onOpenSavedHymns,
     required Future<void> Function() onOpenSavedVerses,
     required Future<void> Function() onSignOut,
+    required ValueListenable<String?> profilePhotoPath,
+    required Future<void> Function(String sourcePath) onProfilePhotoSelected,
   }) {
     return LibraryPage(
       savedItemsService: _savedItemsService,
       onOpenSavedHymns: onOpenSavedHymns,
       onOpenSavedVerses: onOpenSavedVerses,
       onSignOut: onSignOut,
+      profilePhotoPath: profilePhotoPath,
+      onProfilePhotoSelected: onProfilePhotoSelected,
     );
   }
 

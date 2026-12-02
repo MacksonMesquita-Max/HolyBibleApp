@@ -3,5 +3,9 @@ abstract interface class LocalSessionDataSource {
 
   Future<String?> readFullName();
 
+  Future<String> saveProfilePhoto(String sourcePath);
+
+  Future<String?> readProfilePhotoPath();
+
   Future<void> clearSession();
 }

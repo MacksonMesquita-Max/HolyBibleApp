@@ -23,6 +23,8 @@ void main() {
             onOpenSavedHymns: () async {},
             onOpenSavedVerses: () async {},
             onSignOut: () async {},
+            profilePhotoPath: ValueNotifier<String?>(null),
+            onProfilePhotoSelected: (_) async {},
           ),
         ),
       ),
@@ -69,6 +71,8 @@ void main() {
               );
             },
             onSignOut: () async {},
+            profilePhotoPath: ValueNotifier<String?>(null),
+            onProfilePhotoSelected: (_) async {},
           ),
         ),
       ),
@@ -96,6 +100,8 @@ void main() {
             onSignOut: () async {
               signOutCount++;
             },
+            profilePhotoPath: ValueNotifier<String?>(null),
+            onProfilePhotoSelected: (_) async {},
           ),
         ),
       ),

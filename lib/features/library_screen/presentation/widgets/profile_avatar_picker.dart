@@ -5,7 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ProfileAvatarPicker extends StatefulWidget {
-  const ProfileAvatarPicker({super.key});
+  const ProfileAvatarPicker({
+    required this.profilePhotoPath,
+    required this.onPhotoSelected,
+    super.key,
+  });
+
+  final String? profilePhotoPath;
+  final Future<void> Function(String sourcePath) onPhotoSelected;
 
   @override
   State<ProfileAvatarPicker> createState() => _ProfileAvatarPickerState();
@@ -13,7 +20,6 @@ class ProfileAvatarPicker extends StatefulWidget {
 
 class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
   final ImagePicker _imagePicker = ImagePicker();
-  XFile? _profilePhoto;
   bool _isPickingPhoto = false;
 
   Future<void> _pickProfilePhoto() async {
@@ -21,14 +27,21 @@ class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
 
     setState(() => _isPickingPhoto = true);
     try {
-      final photo = await _imagePicker.pickImage(source: ImageSource.gallery);
+      final photo = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
       if (photo != null && mounted) {
-        setState(() => _profilePhoto = photo);
+        await widget.onPhotoSelected(photo.path);
       }
     } on MissingPluginException {
-      _showPickerError();
+      _showPhotoError();
     } on PlatformException {
-      _showPickerError();
+      _showPhotoError();
+    } catch (_) {
+      _showPhotoError();
     } finally {
       if (mounted) {
         setState(() => _isPickingPhoto = false);
@@ -36,12 +49,12 @@ class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
     }
   }
 
-  void _showPickerError() {
+  void _showPhotoError() {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Não foi possível abrir a galeria. Tente novamente.'),
+        content: Text('Não foi possível atualizar a foto de perfil.'),
       ),
     );
   }
@@ -67,10 +80,10 @@ class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
                 CircleAvatar(
                   radius: 88,
                   backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  backgroundImage: _profilePhoto == null
+                  backgroundImage: widget.profilePhotoPath == null
                       ? null
-                      : FileImage(File(_profilePhoto!.path)),
-                  child: _profilePhoto == null
+                      : FileImage(File(widget.profilePhotoPath!)),
+                  child: widget.profilePhotoPath == null
                       ? Icon(
                           Icons.person_outline_rounded,
                           size: 88,

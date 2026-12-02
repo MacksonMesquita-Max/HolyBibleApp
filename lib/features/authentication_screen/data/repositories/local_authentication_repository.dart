@@ -35,7 +35,15 @@ class LocalAuthenticationRepository implements AuthenticationRepository {
       return null;
     }
 
-    return AppUser(fullName: fullName);
+    return AppUser(
+      fullName: fullName,
+      profilePhotoPath: await _localSessionDataSource.readProfilePhotoPath(),
+    );
+  }
+
+  @override
+  Future<String> saveProfilePhoto(String sourcePath) {
+    return _localSessionDataSource.saveProfilePhoto(sourcePath);
   }
 
   @override

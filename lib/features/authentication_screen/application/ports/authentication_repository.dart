@@ -5,5 +5,7 @@ abstract interface class AuthenticationRepository {
 
   Future<AppUser?> restoreSession();
 
+  Future<String> saveProfilePhoto(String sourcePath);
+
   Future<void> signOut();
 }

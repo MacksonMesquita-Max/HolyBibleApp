@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -23,12 +25,24 @@ void main() {
 
     test('restaura uma sessão válida', () async {
       final sessionDataSource = _FakeLocalSessionDataSource()
-        ..fullName = 'Ana Silva';
+        ..fullName = 'Ana Silva'
+        ..profilePhotoPath = 'profile.jpg';
       final repository = _createRepository(sessionDataSource);
 
       final user = await repository.restoreSession();
 
       expect(user?.fullName, 'Ana Silva');
+      expect(user?.profilePhotoPath, 'profile.jpg');
+    });
+
+    test('salva a foto de perfil na sessão', () async {
+      final sessionDataSource = _FakeLocalSessionDataSource();
+      final repository = _createRepository(sessionDataSource);
+
+      final savedPath = await repository.saveProfilePhoto('gallery/photo.jpg');
+
+      expect(savedPath, 'gallery/photo.jpg');
+      expect(sessionDataSource.profilePhotoPath, savedPath);
     });
 
     test('remove uma sessão inválida e retorna ausência', () async {
@@ -47,6 +61,7 @@ void main() {
       await repository.signOut();
 
       expect(sessionDataSource.fullName, isNull);
+      expect(sessionDataSource.profilePhotoPath, isNull);
     });
   });
 
@@ -70,6 +85,42 @@ void main() {
       expect(await preferences.getString(unrelatedKey), '[]');
     },
   );
+
+  test(
+    'persiste a foto em arquivo e remove o arquivo ao limpar sessão',
+    () async {
+      final store = InMemorySharedPreferencesAsync.empty();
+      SharedPreferencesAsyncPlatform.instance = store;
+      final preferences = SharedPreferencesAsync();
+      final supportDirectory = await Directory.systemTemp.createTemp(
+        'verbum-profile-test-',
+      );
+      final sourceFile = File(
+        '${supportDirectory.path}${Platform.pathSeparator}source.jpg',
+      );
+      await sourceFile.writeAsBytes([1, 2, 3]);
+      final dataSource = SharedPreferencesLocalSessionDataSource(
+        preferences: preferences,
+        supportDirectoryProvider: () async => supportDirectory,
+      );
+
+      try {
+        final savedPath = await dataSource.saveProfilePhoto(sourceFile.path);
+        await dataSource.saveFullName('Ana Silva');
+
+        expect(await File(savedPath).exists(), isTrue);
+        expect(await dataSource.readProfilePhotoPath(), savedPath);
+
+        await dataSource.clearSession();
+
+        expect(await File(savedPath).exists(), isFalse);
+        expect(await dataSource.readFullName(), isNull);
+        expect(await dataSource.readProfilePhotoPath(), isNull);
+      } finally {
+        await supportDirectory.delete(recursive: true);
+      }
+    },
+  );
 }
 
 LocalAuthenticationRepository _createRepository(
@@ -83,6 +134,7 @@ LocalAuthenticationRepository _createRepository(
 
 class _FakeLocalSessionDataSource implements LocalSessionDataSource {
   String? fullName;
+  String? profilePhotoPath;
 
   @override
   Future<void> saveFullName(String fullName) async {
@@ -93,7 +145,17 @@ class _FakeLocalSessionDataSource implements LocalSessionDataSource {
   Future<String?> readFullName() async => fullName;
 
   @override
+  Future<String> saveProfilePhoto(String sourcePath) async {
+    profilePhotoPath = sourcePath;
+    return sourcePath;
+  }
+
+  @override
+  Future<String?> readProfilePhotoPath() async => profilePhotoPath;
+
+  @override
   Future<void> clearSession() async {
     fullName = null;
+    profilePhotoPath = null;
   }
 }
