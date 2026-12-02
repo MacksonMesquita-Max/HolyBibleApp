@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/router/app_router.dart';
 import '../../../../core/application/services/saved_items_service.dart';
 import '../../../../shared/widgets/buttons/secondary_button.dart';
 import '../../../../shared/widgets/cards/page_header_card.dart';
+import '../../../../shared/widgets/dialogs/confirmation_dialog.dart';
 import '../widgets/profile_avatar_picker.dart';
 import '../widgets/saved_category_cards.dart';
 
@@ -12,12 +12,14 @@ class LibraryPage extends StatefulWidget {
     required this.savedItemsService,
     required this.onOpenSavedHymns,
     required this.onOpenSavedVerses,
+    required this.onSignOut,
     super.key,
   });
 
   final SavedItemsService savedItemsService;
   final Future<void> Function() onOpenSavedHymns;
   final Future<void> Function() onOpenSavedVerses;
+  final Future<void> Function() onSignOut;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -26,10 +28,17 @@ class LibraryPage extends StatefulWidget {
 class _LibraryPageState extends State<LibraryPage> {
   late Future<(int, int)> _countsFuture;
 
-  void _signOut(BuildContext context) {
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRouter.loginRoute, (route) => false);
+  Future<void> _confirmSignOut() async {
+    final confirmed = await ConfirmationDialog.show(
+      context: context,
+      title: 'Deseja sair do app?',
+      message:
+          'Sua sessão e todos os hinos e versículos salvos serão removidos deste dispositivo.',
+      confirmLabel: 'Sair',
+      isDestructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    await widget.onSignOut();
   }
 
   @override
@@ -95,7 +104,7 @@ class _LibraryPageState extends State<LibraryPage> {
               label: 'Sair do app',
               icon: Icons.logout,
               expand: true,
-              onPressed: () => _signOut(context),
+              onPressed: _confirmSignOut,
             ),
           ],
         ),

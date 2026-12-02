@@ -70,6 +70,27 @@ void main() {
     expect(await service.savePendingSelection(), 0);
     expect((await service.getSavedVerses()).length, 2);
   });
+
+  test('limpa versículos, hinos e seleção pendente', () async {
+    const verse = SavedBibleVerse(
+      bookId: 'JHN',
+      bookName: 'John',
+      chapter: 3,
+      verse: 16,
+    );
+    const hymn = SavedHymn(number: 13, title: 'Jesus Comprou-me');
+    await service.saveVerse(verse);
+    await service.saveHymn(hymn);
+    service.stageVerses([verse]);
+
+    await service.clearSavedItems();
+
+    expect(await service.getSavedVerses(), isEmpty);
+    expect(await service.getSavedHymns(), isEmpty);
+    expect(repository.verses, isEmpty);
+    expect(repository.hymns, isEmpty);
+    expect(await service.savePendingSelection(), 0);
+  });
 }
 
 class _MemorySavedItemsRepository implements SavedItemsRepository {
@@ -90,5 +111,11 @@ class _MemorySavedItemsRepository implements SavedItemsRepository {
   @override
   Future<void> saveHymns(List<SavedHymn> hymns) async {
     this.hymns = List.of(hymns);
+  }
+
+  @override
+  Future<void> clearSavedItems() async {
+    verses = [];
+    hymns = [];
   }
 }

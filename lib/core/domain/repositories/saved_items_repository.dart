@@ -9,4 +9,6 @@ abstract interface class SavedItemsRepository {
   Future<List<SavedHymn>> getSavedHymns();
 
   Future<void> saveHymns(List<SavedHymn> hymns);
+
+  Future<void> clearSavedItems();
 }

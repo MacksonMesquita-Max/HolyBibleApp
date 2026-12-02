@@ -5,13 +5,14 @@ import 'package:flutter/material.dart';
 import '../app_shell.dart';
 import '../../features/app_navigation_bar/app_navigation_bar_module.dart';
 import '../di/app_dependencies.dart';
+import '../../core/domain/entities/app_user.dart';
 import '../../core/domain/entities/saved_bible_verse.dart';
 
 class AppRouter {
   AppRouter(this._dependencies);
 
   final AppDependencies _dependencies;
-  String? _currentUserName;
+  AppUser? _currentUser;
 
   static const String splashRoute = '/';
   static const String loginRoute = '/login';
@@ -28,9 +29,7 @@ class AppRouter {
       case splashRoute:
         return MaterialPageRoute<void>(
           builder: (_) => _dependencies.splashModule.buildSplashPage(
-            onCompleted: (context) {
-              Navigator.of(context).pushReplacementNamed(loginRoute);
-            },
+            onCompleted: (context) => unawaited(_restoreSession(context)),
           ),
           settings: settings,
         );
@@ -39,7 +38,7 @@ class AppRouter {
           settings,
           AppNavigationDestination.home,
           (_) => _dependencies.homeModule.buildHomePage(
-            userName: _currentUserName ?? 'Visitante',
+            userName: _currentUser?.fullName ?? 'Visitante',
           ),
         );
       case bibleRoute:
@@ -73,6 +72,28 @@ class AppRouter {
             },
             onOpenSavedVerses: () async {
               await Navigator.of(context).pushNamed<void>(savedVersesRoute);
+            },
+            onSignOut: () async {
+              try {
+                await _dependencies.libraryModule.clearSavedItems();
+                await _dependencies.authenticationModule.signOut();
+                _currentUser = null;
+                if (!context.mounted) return;
+                Navigator.of(
+                  context,
+                ).pushNamedAndRemoveUntil(loginRoute, (route) => false);
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Não foi possível encerrar a sessão. Tente novamente.',
+                      ),
+                    ),
+                  );
+              }
             },
           ),
         );
@@ -118,10 +139,12 @@ class AppRouter {
         );
       case loginRoute:
       default:
-        _currentUserName = null;
+        _currentUser = null;
         return MaterialPageRoute<void>(
           builder: (_) => _dependencies.authenticationModule.buildLoginPage(
-            onAuthenticated: (userName) => _currentUserName = userName,
+            onAuthenticated: (userName) {
+              _currentUser = AppUser(fullName: userName);
+            },
           ),
           settings: settings,
         );
@@ -150,6 +173,21 @@ class AppRouter {
       ),
       settings: settings,
     );
+  }
+
+  Future<void> _restoreSession(BuildContext context) async {
+    try {
+      final user = await _dependencies.authenticationModule.restoreSession();
+      if (!context.mounted) return;
+      _currentUser = user;
+      Navigator.of(
+        context,
+      ).pushReplacementNamed(user == null ? loginRoute : homeRoute);
+    } catch (_) {
+      if (!context.mounted) return;
+      _currentUser = null;
+      Navigator.of(context).pushReplacementNamed(loginRoute);
+    }
   }
 
   Future<void> _savePendingItems(BuildContext context) async {

@@ -49,6 +49,14 @@ class SharedPreferencesSavedItemsRepository implements SavedItemsRepository {
     return _preferences.setString(_hymnsKey, json);
   }
 
+  @override
+  Future<void> clearSavedItems() async {
+    await Future.wait([
+      _preferences.remove(_versesKey),
+      _preferences.remove(_hymnsKey),
+    ]);
+  }
+
   Map<String, Object?> _savedVerseToMap(SavedBibleVerse verse) => {
     'bookId': verse.bookId,
     'bookName': verse.bookName,

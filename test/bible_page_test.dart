@@ -329,4 +329,10 @@ class _FakeSavedItemsRepository implements SavedItemsRepository {
   Future<void> saveHymns(List<SavedHymn> hymns) async {
     this.hymns = List.of(hymns);
   }
+
+  @override
+  Future<void> clearSavedItems() async {
+    verses = [];
+    hymns = [];
+  }
 }

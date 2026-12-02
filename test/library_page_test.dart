@@ -22,6 +22,7 @@ void main() {
             savedItemsService: savedItemsService,
             onOpenSavedHymns: () async {},
             onOpenSavedVerses: () async {},
+            onSignOut: () async {},
           ),
         ),
       ),
@@ -67,6 +68,7 @@ void main() {
                 ),
               );
             },
+            onSignOut: () async {},
           ),
         ),
       ),
@@ -78,6 +80,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1 passagem'), findsOneWidget);
+  });
+
+  testWidgets('pede confirmação antes de encerrar a sessão', (tester) async {
+    var signOutCount = 0;
+    final savedItemsService = SavedItemsService(_FakeSavedItemsRepository());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LibraryPage(
+            savedItemsService: savedItemsService,
+            onOpenSavedHymns: () async {},
+            onOpenSavedVerses: () async {},
+            onSignOut: () async {
+              signOutCount++;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Sair do app'));
+    await tester.tap(find.text('Sair do app'));
+    await tester.pumpAndSettle();
+    expect(find.text('Deseja sair do app?'), findsOneWidget);
+    expect(
+      find.text(
+        'Sua sessão e todos os hinos e versículos salvos serão removidos deste dispositivo.',
+      ),
+      findsOneWidget,
+    );
+    expect(signOutCount, 0);
+
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(signOutCount, 0);
+
+    await tester.ensureVisible(find.text('Sair do app'));
+    await tester.tap(find.text('Sair do app'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sair'));
+    await tester.pumpAndSettle();
+
+    expect(signOutCount, 1);
   });
 }
 
@@ -99,5 +146,11 @@ class _FakeSavedItemsRepository implements SavedItemsRepository {
   @override
   Future<void> saveHymns(List<SavedHymn> hymns) async {
     this.hymns = List.of(hymns);
+  }
+
+  @override
+  Future<void> clearSavedItems() async {
+    verses = [];
+    hymns = [];
   }
 }

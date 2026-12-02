@@ -17,11 +17,13 @@ class LibraryScreenModule {
   LibraryPage buildLibraryPage({
     required Future<void> Function() onOpenSavedHymns,
     required Future<void> Function() onOpenSavedVerses,
+    required Future<void> Function() onSignOut,
   }) {
     return LibraryPage(
       savedItemsService: _savedItemsService,
       onOpenSavedHymns: onOpenSavedHymns,
       onOpenSavedVerses: onOpenSavedVerses,
+      onSignOut: onSignOut,
     );
   }
 
@@ -45,5 +47,9 @@ class LibraryScreenModule {
 
   Future<int> savePendingSelection() {
     return _savedItemsService.savePendingSelection();
+  }
+
+  Future<void> clearSavedItems() {
+    return _savedItemsService.clearSavedItems();
   }
 }

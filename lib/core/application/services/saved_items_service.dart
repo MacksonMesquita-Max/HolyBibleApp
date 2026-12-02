@@ -29,6 +29,14 @@ class SavedItemsService {
     return List.unmodifiable(_hymns);
   }
 
+  Future<void> clearSavedItems() async {
+    await _ready;
+    await _repository.clearSavedItems();
+    _verses = [];
+    _hymns = [];
+    clearPendingSelection();
+  }
+
   Future<bool> isVerseSaved(SavedBibleVerse verse) async {
     await _ready;
     return _verses.any((saved) => saved.key == verse.key);
