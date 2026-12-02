@@ -53,7 +53,7 @@ class VerbumTopBar extends StatelessWidget implements PreferredSizeWidget {
             padding: const EdgeInsets.only(right: 8),
             child: IconActionButton(
               icon: Icons.bookmark_border_rounded,
-              tooltip: 'Salvar versículos destacados',
+              tooltip: 'Salvar na biblioteca',
               onPressed: onSave,
               style: IconButton.styleFrom(
                 foregroundColor: theme.colorScheme.onSurfaceVariant,

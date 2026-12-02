@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/bible_constants.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
+import '../../../../core/application/services/saved_items_service.dart';
+import '../../../../core/domain/entities/saved_bible_verse.dart';
 import '../../../../shared/widgets/cards/page_header_card.dart';
 import '../../../../shared/widgets/inputs/search_input.dart';
 import '../../../../shared/widgets/reading/reading_verse_highlight.dart';
@@ -23,6 +26,8 @@ class BiblePage extends StatefulWidget {
     required this.getBibleChaptersUseCase,
     required this.getPassageUseCase,
     this.initialReference,
+    this.initialVerseNumber,
+    this.savedItemsService,
     super.key,
   });
 
@@ -30,6 +35,8 @@ class BiblePage extends StatefulWidget {
   final GetBibleChaptersUseCase getBibleChaptersUseCase;
   final GetPassageUseCase getPassageUseCase;
   final String? initialReference;
+  final int? initialVerseNumber;
+  final SavedItemsService? savedItemsService;
 
   @override
   State<BiblePage> createState() => _BiblePageState();
@@ -44,11 +51,17 @@ class _BiblePageState extends State<BiblePage> {
   BibleChapter? _selectedChapter;
   Future<BiblePassage>? _initialPassageFuture;
   final Set<int> _selectedInitialPassageVerses = {};
+  final Map<int, GlobalKey> _initialVerseKeys = {};
+  bool _initialVerseScrollScheduled = false;
 
   @override
   void initState() {
     super.initState();
+    widget.savedItemsService?.clearPendingSelection();
     _bookSearchController = TextEditingController();
+    if (widget.initialVerseNumber case final verseNumber?) {
+      _selectedInitialPassageVerses.add(verseNumber);
+    }
     final reference = widget.initialReference;
     if (reference != null) {
       _initialPassageFuture = _loadPassage(reference);
@@ -60,6 +73,7 @@ class _BiblePageState extends State<BiblePage> {
   @override
   void dispose() {
     _bookSearchController.dispose();
+    widget.savedItemsService?.clearPendingSelection();
     super.dispose();
   }
 
@@ -125,6 +139,46 @@ class _BiblePageState extends State<BiblePage> {
     });
   }
 
+  void _stageInitialPassageSelection(BiblePassage passage) {
+    final service = widget.savedItemsService;
+    if (service == null) return;
+
+    service.stageVerses(
+      passage.verses
+          .where((verse) => _selectedInitialPassageVerses.contains(verse.verse))
+          .map(
+            (verse) => SavedBibleVerse(
+              bookId: verse.bookId,
+              bookName: verse.bookName,
+              chapter: verse.chapter,
+              verse: verse.verse,
+              translationId: BibleConstants.defaultTranslation,
+            ),
+          ),
+    );
+  }
+
+  void _scrollToInitialVerse(BiblePassage passage) {
+    final targetVerse = widget.initialVerseNumber;
+    if (targetVerse == null ||
+        _initialVerseScrollScheduled ||
+        !passage.verses.any((verse) => verse.verse == targetVerse)) {
+      return;
+    }
+
+    _initialVerseScrollScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final targetContext = _initialVerseKeys[targetVerse]?.currentContext;
+      if (targetContext != null) {
+        Scrollable.ensureVisible(
+          targetContext,
+          alignment: 0.25,
+          duration: const Duration(milliseconds: 350),
+        );
+      }
+    });
+  }
+
   void _reloadChapters() {
     final book = _selectedBook;
     if (book == null) return;
@@ -177,6 +231,7 @@ class _BiblePageState extends State<BiblePage> {
                       book: _selectedBook!,
                       chapter: _selectedChapter!,
                       getPassageUseCase: widget.getPassageUseCase,
+                      savedItemsService: widget.savedItemsService,
                       onBack: _returnToChapters,
                     )
                   : _selectedBook != null
@@ -448,6 +503,7 @@ class _BiblePageState extends State<BiblePage> {
         if (passage == null) {
           return const SizedBox.shrink();
         }
+        _scrollToInitialVerse(passage);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,39 +522,60 @@ class _BiblePageState extends State<BiblePage> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: ListView.separated(
-                itemCount: passage.verses.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final verse = passage.verses[index];
-                  return ReadingVerseHighlight(
-                    key: ValueKey('bible-reference-verse-$index'),
-                    isSelected: _selectedInitialPassageVerses.contains(index),
-                    onTap: () => _toggleInitialPassageVerse(index),
-                    child: RichText(
-                      text: TextSpan(
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: _selectedInitialPassageVerses.contains(index)
-                              ? AppColors.verseHighlightForeground
-                              : theme.colorScheme.onSurface,
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    for (var index = 0; index < passage.verses.length; index++)
+                      Padding(
+                        key: _initialVerseKeys.putIfAbsent(
+                          passage.verses[index].verse,
+                          GlobalKey.new,
                         ),
-                        children: [
-                          TextSpan(
-                            text: '${verse.verse}  ',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color:
-                                  _selectedInitialPassageVerses.contains(index)
-                                  ? AppColors.verseHighlightForeground
-                                  : theme.colorScheme.primary,
-                            ),
-                          ),
-                          TextSpan(text: verse.text),
-                        ],
+                        padding: EdgeInsets.only(
+                          bottom: index < passage.verses.length - 1 ? 12 : 0,
+                        ),
+                        child: Builder(
+                          builder: (context) {
+                            final verse = passage.verses[index];
+                            final isSelected = _selectedInitialPassageVerses
+                                .contains(verse.verse);
+
+                            return ReadingVerseHighlight(
+                              key: ValueKey('bible-reference-verse-$index'),
+                              isSelected: isSelected,
+                              onTap: () {
+                                _toggleInitialPassageVerse(verse.verse);
+                                _stageInitialPassageSelection(passage);
+                              },
+                              child: RichText(
+                                text: TextSpan(
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: isSelected
+                                        ? AppColors.verseHighlightForeground
+                                        : theme.colorScheme.onSurface,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: '${verse.verse}  ',
+                                      style: theme.textTheme.bodyLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: isSelected
+                                                ? AppColors
+                                                      .verseHighlightForeground
+                                                : theme.colorScheme.primary,
+                                          ),
+                                    ),
+                                    TextSpan(text: verse.text),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  );
-                },
+                  ],
+                ),
               ),
             ),
             const Padding(

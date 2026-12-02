@@ -1,3 +1,4 @@
+import '../../core/application/services/saved_items_service.dart';
 import '../../core/infrastructure/network/bible_api_endpoints.dart';
 import '../../core/infrastructure/network/dio_client.dart';
 import '../../core/infrastructure/network/harpa_api_endpoints.dart';
@@ -13,9 +14,12 @@ class HomeScreenModule {
   HomeScreenModule._({
     required this.getDailyVerseUseCase,
     required this.getRandomHymnUseCase,
+    required this.savedItemsService,
   });
 
-  factory HomeScreenModule.create() {
+  factory HomeScreenModule.create({
+    required SavedItemsService savedItemsService,
+  }) {
     final dailyVerseRepository = RemoteDailyVerseRepository(
       HomeVerseRemoteDataSource(DioClient(baseUrl: BibleApiEndpoints.baseUrl)),
     );
@@ -26,17 +30,20 @@ class HomeScreenModule {
     return HomeScreenModule._(
       getDailyVerseUseCase: GetDailyVerseUseCase(dailyVerseRepository),
       getRandomHymnUseCase: GetRandomHymnUseCase(randomHymnRepository),
+      savedItemsService: savedItemsService,
     );
   }
 
   final GetDailyVerseUseCase getDailyVerseUseCase;
   final GetRandomHymnUseCase getRandomHymnUseCase;
+  final SavedItemsService savedItemsService;
 
   HomePage buildHomePage({required String userName}) {
     return HomePage(
       getDailyVerseUseCase: getDailyVerseUseCase,
       getRandomHymnUseCase: getRandomHymnUseCase,
       userName: userName,
+      savedItemsService: savedItemsService,
     );
   }
 }

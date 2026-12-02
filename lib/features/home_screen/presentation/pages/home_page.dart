@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_text_styles.dart';
+import '../../../../core/application/services/saved_items_service.dart';
 import '../../../../shared/formatters/portuguese_date_formatter.dart';
 import '../../../../shared/widgets/cards/page_header_card.dart';
 import '../../application/use_cases/get_daily_verse_use_case.dart';
@@ -13,12 +14,14 @@ class HomePage extends StatelessWidget {
   const HomePage({
     required this.getDailyVerseUseCase,
     required this.getRandomHymnUseCase,
+    required this.savedItemsService,
     required this.userName,
     super.key,
   });
 
   final GetDailyVerseUseCase getDailyVerseUseCase;
   final GetRandomHymnUseCase getRandomHymnUseCase;
+  final SavedItemsService savedItemsService;
   final String userName;
 
   String get _firstName {
@@ -47,7 +50,10 @@ class HomePage extends StatelessWidget {
               subtitle: 'Reserve um momento para a Palavra hoje.',
             ),
             const SizedBox(height: 24),
-            DailyVerseCard(getDailyVerseUseCase: getDailyVerseUseCase),
+            DailyVerseCard(
+              getDailyVerseUseCase: getDailyVerseUseCase,
+              savedItemsService: savedItemsService,
+            ),
             const SizedBox(height: 32),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,

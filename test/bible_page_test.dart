@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:verbum/core/application/services/saved_items_service.dart';
 import 'package:verbum/core/constants/bible_constants.dart';
+import 'package:verbum/core/domain/entities/saved_bible_verse.dart';
+import 'package:verbum/core/domain/entities/saved_hymn.dart';
+import 'package:verbum/core/domain/repositories/saved_items_repository.dart';
 import 'package:verbum/features/bible_screen/application/ports/bible_repository.dart';
 import 'package:verbum/features/bible_screen/application/use_cases/get_bible_books_use_case.dart';
 import 'package:verbum/features/bible_screen/application/use_cases/get_bible_chapters_use_case.dart';
@@ -59,6 +63,66 @@ void main() {
       tester.widget<ReadingVerseHighlight>(verseFinder).isSelected,
       isFalse,
     );
+  });
+
+  testWidgets('destaca versículo e capítulo recebidos para navegação', (
+    tester,
+  ) async {
+    final repository = _FakeBibleRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BiblePage(
+            getBibleBooksUseCase: GetBibleBooksUseCase(repository),
+            getBibleChaptersUseCase: GetBibleChaptersUseCase(repository),
+            getPassageUseCase: GetPassageUseCase(repository),
+            initialReference: 'John 3',
+            initialVerseNumber: 1,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final verseFinder = find.byKey(const ValueKey('bible-reference-verse-0'));
+    expect(repository.reference, 'John 3');
+    expect(
+      tester.widget<ReadingVerseHighlight>(verseFinder).isSelected,
+      isTrue,
+    );
+  });
+
+  testWidgets('prepara os versículos destacados para salvar na barra', (
+    tester,
+  ) async {
+    final bibleRepository = _FakeBibleRepository();
+    final savedRepository = _FakeSavedItemsRepository();
+    final savedItemsService = SavedItemsService(savedRepository);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BiblePage(
+            getBibleBooksUseCase: GetBibleBooksUseCase(bibleRepository),
+            getBibleChaptersUseCase: GetBibleChaptersUseCase(bibleRepository),
+            getPassageUseCase: GetPassageUseCase(bibleRepository),
+            savedItemsService: savedItemsService,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Genesis'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('bible-verse-1')));
+
+    expect(await savedItemsService.savePendingSelection(), 1);
+    final savedVerses = await savedItemsService.getSavedVerses();
+    expect(savedVerses.single.reference, 'Genesis 1:1');
   });
 
   testWidgets('exibe os livros agrupados por testamento', (tester) async {
@@ -226,19 +290,43 @@ class _FakeBibleRepository implements BibleRepository {
   }) async {
     this.reference = reference;
     this.translation = translation;
-    return const BiblePassage(
-      reference: 'John 3',
+    final lastSpace = reference.lastIndexOf(' ');
+    final bookName = reference.substring(0, lastSpace);
+    final chapter = int.parse(reference.substring(lastSpace + 1));
+    return BiblePassage(
+      reference: reference,
       translationId: 'kjv',
       translationName: 'King James Version',
       verses: [
         BibleVerse(
-          bookId: 'John',
-          bookName: 'John',
-          chapter: 3,
+          bookId: bookName,
+          bookName: bookName,
+          chapter: chapter,
           verse: 1,
           text: 'Passagem carregada pelo destino.',
         ),
       ],
     );
+  }
+}
+
+class _FakeSavedItemsRepository implements SavedItemsRepository {
+  List<SavedBibleVerse> verses = [];
+  List<SavedHymn> hymns = [];
+
+  @override
+  Future<List<SavedBibleVerse>> getSavedVerses() async => List.of(verses);
+
+  @override
+  Future<void> saveVerses(List<SavedBibleVerse> verses) async {
+    this.verses = List.of(verses);
+  }
+
+  @override
+  Future<List<SavedHymn>> getSavedHymns() async => List.of(hymns);
+
+  @override
+  Future<void> saveHymns(List<SavedHymn> hymns) async {
+    this.hymns = List.of(hymns);
   }
 }

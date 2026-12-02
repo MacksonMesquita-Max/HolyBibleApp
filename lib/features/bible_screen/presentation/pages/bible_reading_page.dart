@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../app/constants/app_responsive.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
+import '../../../../core/application/services/saved_items_service.dart';
+import '../../../../core/constants/bible_constants.dart';
+import '../../../../core/domain/entities/saved_bible_verse.dart';
 import '../../../../shared/widgets/reading/reading_verse_highlight.dart';
 import '../../../../shared/widgets/reading/verse_selection_hint.dart';
 import '../../application/dto/passage_request.dart';
@@ -18,6 +21,7 @@ class BibleReadingPage extends StatefulWidget {
     required this.chapter,
     required this.getPassageUseCase,
     required this.onBack,
+    this.savedItemsService,
     super.key,
   });
 
@@ -25,6 +29,7 @@ class BibleReadingPage extends StatefulWidget {
   final BibleChapter chapter;
   final GetPassageUseCase getPassageUseCase;
   final VoidCallback onBack;
+  final SavedItemsService? savedItemsService;
 
   @override
   State<BibleReadingPage> createState() => _BibleReadingPageState();
@@ -48,6 +53,34 @@ class _BibleReadingPageState extends State<BibleReadingPage> {
 
   void _retry() {
     setState(_loadPassage);
+  }
+
+  void _toggleVerseSelection(BiblePassage passage, int verseNumber) {
+    setState(() {
+      if (!_selectedVerses.add(verseNumber)) {
+        _selectedVerses.remove(verseNumber);
+      }
+    });
+
+    widget.savedItemsService?.stageVerses(
+      passage.verses
+          .where((verse) => _selectedVerses.contains(verse.verse))
+          .map(
+            (verse) => SavedBibleVerse(
+              bookId: verse.bookId,
+              bookName: verse.bookName,
+              chapter: verse.chapter,
+              verse: verse.verse,
+              translationId: BibleConstants.defaultTranslation,
+            ),
+          ),
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.savedItemsService?.clearPendingSelection();
+    super.dispose();
   }
 
   @override
@@ -183,14 +216,8 @@ class _BibleReadingPageState extends State<BibleReadingPage> {
             ReadingVerseHighlight(
               key: ValueKey('bible-verse-${passage.verses[index].verse}'),
               isSelected: _selectedVerses.contains(passage.verses[index].verse),
-              onTap: () {
-                setState(() {
-                  final verseNumber = passage.verses[index].verse;
-                  if (!_selectedVerses.add(verseNumber)) {
-                    _selectedVerses.remove(verseNumber);
-                  }
-                });
-              },
+              onTap: () =>
+                  _toggleVerseSelection(passage, passage.verses[index].verse),
               child: Text.rich(
                 TextSpan(
                   style: verseStyle.copyWith(

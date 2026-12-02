@@ -15,10 +15,7 @@ class HarpaApiRepository implements HymnRepository {
   }
 
   @override
-  Future<HymnPage> getHymns({
-    required int page,
-    required int limit,
-  }) async {
+  Future<HymnPage> getHymns({required int page, required int limit}) async {
     final model = await _remoteDataSource.getHymns(page: page, limit: limit);
     return model.toEntity();
   }

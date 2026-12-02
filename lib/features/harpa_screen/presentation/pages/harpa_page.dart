@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/application/services/saved_items_service.dart';
+import '../../../../core/domain/entities/saved_hymn.dart';
 import '../../../../shared/widgets/cards/page_header_card.dart';
 import '../../../../shared/widgets/inputs/search_input.dart';
 import '../../../../shared/widgets/pagination/pagination_controls.dart';
 import '../../application/dto/hymn_search_request.dart';
 import '../../application/use_cases/get_hymn_by_number_use_case.dart';
 import '../../application/use_cases/search_hymns_use_case.dart';
+import '../../domain/entities/hymn_summary.dart';
 import '../../domain/entities/hymn_page.dart';
 import '../../domain/exceptions/harpa_api_exception.dart';
 import '../widgets/hymn_card.dart';
@@ -20,12 +23,14 @@ class HarpaPage extends StatefulWidget {
     required this.getHymnByNumberUseCase,
     required this.searchHymnsUseCase,
     this.initialHymnNumber,
+    this.savedItemsService,
     super.key,
   });
 
   final GetHymnByNumberUseCase getHymnByNumberUseCase;
   final SearchHymnsUseCase searchHymnsUseCase;
   final int? initialHymnNumber;
+  final SavedItemsService? savedItemsService;
 
   @override
   State<HarpaPage> createState() => _HarpaPageState();
@@ -38,13 +43,18 @@ class _HarpaPageState extends State<HarpaPage> {
   int _currentPage = 1;
   String _searchQuery = '';
   Future<HymnPage>? _hymnPageFuture;
+  Set<int> _savedHymnNumbers = {};
 
   bool get _isSearching => _searchQuery.trim().isNotEmpty;
 
   @override
   void initState() {
     super.initState();
+    widget.savedItemsService?.clearPendingSelection();
     _searchController = TextEditingController();
+    if (widget.savedItemsService case final service?) {
+      unawaited(_loadSavedHymnNumbers(service));
+    }
     final hymnNumber = widget.initialHymnNumber;
 
     if (hymnNumber != null) {
@@ -70,15 +80,51 @@ class _HarpaPageState extends State<HarpaPage> {
   }
 
   void _openHymn(int number) {
+    widget.savedItemsService?.clearPendingSelection();
     setState(() {
       _selectedHymnNumber = number;
     });
   }
 
   void _returnToList() {
+    widget.savedItemsService?.clearPendingSelection();
     setState(() {
       _selectedHymnNumber = null;
     });
+  }
+
+  Future<void> _loadSavedHymnNumbers(SavedItemsService service) async {
+    final hymns = await service.getSavedHymns();
+    if (mounted) {
+      setState(() {
+        _savedHymnNumbers = hymns.map((hymn) => hymn.number).toSet();
+      });
+    }
+  }
+
+  Future<void> _toggleSavedHymn(HymnSummary hymn) async {
+    final service = widget.savedItemsService;
+    if (service == null) return;
+
+    try {
+      final isSaved = await service.toggleHymn(
+        SavedHymn(number: hymn.number, title: hymn.title),
+      );
+      if (mounted) {
+        setState(() {
+          if (isSaved) {
+            _savedHymnNumbers.add(hymn.number);
+          } else {
+            _savedHymnNumbers.remove(hymn.number);
+          }
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível salvar o hino.')),
+      );
+    }
   }
 
   void _goToPreviousPage() {
@@ -114,7 +160,9 @@ class _HarpaPageState extends State<HarpaPage> {
       return;
     }
 
-    _loadHymns(HymnSearchRequest(query: trimmed, page: 1, limit: _hymnsPerPage));
+    _loadHymns(
+      HymnSearchRequest(query: trimmed, page: 1, limit: _hymnsPerPage),
+    );
   }
 
   void _clearSearch() {
@@ -154,6 +202,7 @@ class _HarpaPageState extends State<HarpaPage> {
                   ? HymnReadingPage(
                       hymnNumber: _selectedHymnNumber!,
                       getHymnByNumberUseCase: widget.getHymnByNumberUseCase,
+                      savedItemsService: widget.savedItemsService,
                       onBack: _returnToList,
                     )
                   : _buildHymnList(theme),
@@ -202,16 +251,18 @@ class _HarpaPageState extends State<HarpaPage> {
             Expanded(
               child: ListView.separated(
                 itemCount: hymnPage.hymns.length,
-                separatorBuilder: (_, _) => Divider(
-                  height: 1,
-                  color: theme.colorScheme.outlineVariant,
-                ),
+                separatorBuilder: (_, _) =>
+                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
                 itemBuilder: (context, index) {
                   final hymn = hymnPage.hymns[index];
                   return HymnCard(
                     number: hymn.number,
                     title: hymn.title,
                     onTap: () => _openHymn(hymn.number),
+                    isSaved: _savedHymnNumbers.contains(hymn.number),
+                    onSave: widget.savedItemsService == null
+                        ? null
+                        : () => _toggleSavedHymn(hymn),
                   );
                 },
               ),

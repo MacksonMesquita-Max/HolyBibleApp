@@ -1,10 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_router.dart';
+import '../../../../core/application/services/saved_items_service.dart';
 import '../../../../shared/widgets/buttons/secondary_button.dart';
+import '../../../../shared/widgets/cards/page_header_card.dart';
+import '../widgets/profile_avatar_picker.dart';
+import '../widgets/saved_category_cards.dart';
 
-class LibraryPage extends StatelessWidget {
-  const LibraryPage({super.key});
+class LibraryPage extends StatefulWidget {
+  const LibraryPage({
+    required this.savedItemsService,
+    required this.onOpenSavedHymns,
+    required this.onOpenSavedVerses,
+    super.key,
+  });
+
+  final SavedItemsService savedItemsService;
+  final Future<void> Function() onOpenSavedHymns;
+  final Future<void> Function() onOpenSavedVerses;
+
+  @override
+  State<LibraryPage> createState() => _LibraryPageState();
+}
+
+class _LibraryPageState extends State<LibraryPage> {
+  late Future<(int, int)> _countsFuture;
 
   void _signOut(BuildContext context) {
     Navigator.of(
@@ -13,45 +33,71 @@ class LibraryPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  void initState() {
+    super.initState();
+    _countsFuture = _loadCounts();
+  }
 
+  Future<(int, int)> _loadCounts() async {
+    final hymns = await widget.savedItemsService.getSavedHymns();
+    final verses = await widget.savedItemsService.getSavedVerses();
+    return (hymns.length, verses.length);
+  }
+
+  Future<void> _openSavedHymns() async {
+    await widget.onOpenSavedHymns();
+    if (!mounted) return;
+    setState(() {
+      _countsFuture = _loadCounts();
+    });
+  }
+
+  Future<void> _openSavedVerses() async {
+    await widget.onOpenSavedVerses();
+    if (!mounted) return;
+    setState(() {
+      _countsFuture = _loadCounts();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.local_library_outlined,
-                size: 72,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Biblioteca',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Essa tela ja esta preparada para receber os materiais salvos e futuras colecoes do app.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 24),
-              SecondaryButton(
-                label: 'Sair do app',
-                icon: Icons.logout,
-                expand: true,
-                onPressed: () => _signOut(context),
-              ),
-            ],
-          ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(12, 28, 12, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PageHeaderCard(
+              eyebrow: 'Sua biblioteca',
+              title: 'Guarde o que falou ao seu coração.',
+              subtitle:
+                  'Seus versículos, anotações e conteúdos favoritos em um só lugar.',
+            ),
+            const SizedBox(height: 24),
+            const Center(child: ProfileAvatarPicker()),
+            const SizedBox(height: 24),
+            FutureBuilder<(int, int)>(
+              future: _countsFuture,
+              builder: (context, snapshot) {
+                final counts = snapshot.data ?? (0, 0);
+                return Column(
+                  children: [
+                    SavedHymnsCard(count: counts.$1, onTap: _openSavedHymns),
+                    const SizedBox(height: 12),
+                    SavedVersesCard(count: counts.$2, onTap: _openSavedVerses),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+            SecondaryButton(
+              label: 'Sair do app',
+              icon: Icons.logout,
+              expand: true,
+              onPressed: () => _signOut(context),
+            ),
+          ],
         ),
       ),
     );
