@@ -36,10 +36,11 @@ class _SavedVersesPageState extends State<SavedVersesPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeaderCard(
+            PageHeaderCard(
               eyebrow: 'Sua biblioteca',
               title: 'Versículos salvos',
               subtitle: 'Retome a leitura a partir de uma passagem guardada.',
+              onBack: () => Navigator.of(context).pop(),
             ),
             const SizedBox(height: 20),
             Expanded(

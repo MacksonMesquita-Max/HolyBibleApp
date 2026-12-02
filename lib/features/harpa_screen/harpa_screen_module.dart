@@ -18,7 +18,13 @@ class HarpaScreenModule {
     required SavedItemsService savedItemsService,
   }) {
     final repository = HarpaApiRepository(
-      HarpaRemoteDataSource(DioClient(baseUrl: HarpaApiEndpoints.baseUrl)),
+      HarpaRemoteDataSource(
+        DioClient(
+          baseUrl: HarpaApiEndpoints.baseUrl,
+          receiveTimeout: HarpaApiEndpoints.receiveTimeout,
+          retryCount: HarpaApiEndpoints.retryCount,
+        ),
+      ),
     );
 
     return HarpaScreenModule._(

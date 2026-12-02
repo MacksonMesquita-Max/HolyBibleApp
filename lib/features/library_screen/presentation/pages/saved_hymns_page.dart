@@ -36,10 +36,11 @@ class _SavedHymnsPageState extends State<SavedHymnsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeaderCard(
+            PageHeaderCard(
               eyebrow: 'Sua biblioteca',
               title: 'Hinos salvos',
               subtitle: 'Seus hinos favoritos, reunidos em um só lugar.',
+              onBack: () => Navigator.of(context).pop(),
             ),
             const SizedBox(height: 20),
             Expanded(

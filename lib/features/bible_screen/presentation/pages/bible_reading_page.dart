@@ -6,6 +6,7 @@ import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/application/services/saved_items_service.dart';
 import '../../../../core/constants/bible_constants.dart';
 import '../../../../core/domain/entities/saved_bible_verse.dart';
+import '../../../../shared/widgets/buttons/app_back_button.dart';
 import '../../../../shared/widgets/reading/reading_verse_highlight.dart';
 import '../../../../shared/widgets/reading/verse_selection_hint.dart';
 import '../../application/dto/passage_request.dart';
@@ -95,13 +96,9 @@ class _BibleReadingPageState extends State<BibleReadingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconButton(
-            tooltip: 'Voltar para capítulos',
-            onPressed: widget.onBack,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
+        AppBackButton(
+          onPressed: widget.onBack,
+          tooltip: 'Voltar para capítulos',
         ),
         Expanded(
           child: Align(

@@ -24,7 +24,13 @@ class HomeScreenModule {
       HomeVerseRemoteDataSource(DioClient(baseUrl: BibleApiEndpoints.baseUrl)),
     );
     final randomHymnRepository = RemoteRandomHymnRepository(
-      RandomHymnRemoteDataSource(DioClient(baseUrl: HarpaApiEndpoints.baseUrl)),
+      RandomHymnRemoteDataSource(
+        DioClient(
+          baseUrl: HarpaApiEndpoints.baseUrl,
+          receiveTimeout: HarpaApiEndpoints.receiveTimeout,
+          retryCount: HarpaApiEndpoints.retryCount,
+        ),
+      ),
     );
 
     return HomeScreenModule._(
