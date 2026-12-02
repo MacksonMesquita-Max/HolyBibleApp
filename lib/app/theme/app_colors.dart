@@ -16,6 +16,8 @@ class AppColors {
   static const Color hymnCardEnd = Color(0xFF704633);
   static const Color hymnCardForeground = Color(0xFFFFF7EC);
   static const Color hymnCardMuted = Color(0xFFE0C5AE);
+  static const Color verseHighlight = Color.fromARGB(141, 255, 237, 166);
+  static const Color verseHighlightForeground = Color(0xFF3E3520);
 
   // Feedback.
   static const Color success = Color(0xFF2E7D32);

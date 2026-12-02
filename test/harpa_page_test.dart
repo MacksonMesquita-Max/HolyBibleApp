@@ -7,6 +7,8 @@ import 'package:verbum/features/harpa_screen/domain/entities/hymn.dart';
 import 'package:verbum/features/harpa_screen/domain/entities/hymn_page.dart';
 import 'package:verbum/features/harpa_screen/domain/entities/hymn_summary.dart';
 import 'package:verbum/features/harpa_screen/presentation/pages/harpa_page.dart';
+import 'package:verbum/shared/widgets/reading/reading_verse_highlight.dart';
+import 'package:verbum/shared/widgets/reading/verse_selection_hint.dart';
 
 void main() {
   testWidgets('carrega e apresenta o hino selecionado', (tester) async {
@@ -36,6 +38,22 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text(VerseSelectionHint.message), findsOneWidget);
+
+    final verseFinder = find.byKey(const ValueKey('hymn-verse-0'));
+    await tester.tap(verseFinder);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ReadingVerseHighlight>(verseFinder).isSelected,
+      isTrue,
+    );
+
+    await tester.tap(verseFinder);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ReadingVerseHighlight>(verseFinder).isSelected,
+      isFalse,
+    );
   });
 }
 
@@ -60,14 +78,9 @@ class _FakeHymnRepository implements HymnRepository {
   }
 
   @override
-  Future<HymnPage> getHymns({
-    required int page,
-    required int limit,
-  }) async {
+  Future<HymnPage> getHymns({required int page, required int limit}) async {
     return const HymnPage(
-      hymns: [
-        HymnSummary(number: 1, title: 'Chuvas De Graça'),
-      ],
+      hymns: [HymnSummary(number: 1, title: 'Chuvas De Graça')],
       currentPage: 1,
       totalPages: 1,
       totalHymns: 1,

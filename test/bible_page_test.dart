@@ -11,6 +11,8 @@ import 'package:verbum/features/bible_screen/domain/entities/bible_passage.dart'
 import 'package:verbum/features/bible_screen/domain/entities/bible_verse.dart';
 import 'package:verbum/features/bible_screen/presentation/pages/bible_page.dart';
 import 'package:verbum/features/bible_screen/presentation/widgets/bible_book_card.dart';
+import 'package:verbum/shared/widgets/reading/reading_verse_highlight.dart';
+import 'package:verbum/shared/widgets/reading/verse_selection_hint.dart';
 
 void main() {
   testWidgets('consulta automaticamente a referência recebida', (tester) async {
@@ -41,6 +43,21 @@ void main() {
             ),
       ),
       findsOneWidget,
+    );
+    expect(find.text(VerseSelectionHint.message), findsOneWidget);
+
+    final verseFinder = find.byKey(const ValueKey('bible-reference-verse-0'));
+    await tester.tap(verseFinder);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ReadingVerseHighlight>(verseFinder).isSelected,
+      isTrue,
+    );
+    await tester.tap(verseFinder);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ReadingVerseHighlight>(verseFinder).isSelected,
+      isFalse,
     );
   });
 
@@ -156,6 +173,15 @@ void main() {
             ),
       ),
       findsOneWidget,
+    );
+    expect(find.text(VerseSelectionHint.message), findsOneWidget);
+
+    final verseFinder = find.byKey(const ValueKey('bible-verse-1'));
+    await tester.tap(verseFinder);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ReadingVerseHighlight>(verseFinder).isSelected,
+      isTrue,
     );
 
     await tester.tap(find.byTooltip('Voltar para capítulos'));

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/constants/app_responsive.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
+import '../../../../shared/widgets/reading/reading_verse_highlight.dart';
+import '../../../../shared/widgets/reading/verse_selection_hint.dart';
 import '../../application/use_cases/get_hymn_by_number_use_case.dart';
 import '../../domain/entities/hymn.dart';
 import '../../domain/exceptions/harpa_api_exception.dart';
@@ -24,6 +27,7 @@ class HymnReadingPage extends StatefulWidget {
 
 class _HymnReadingPageState extends State<HymnReadingPage> {
   late Future<Hymn> _hymnFuture;
+  final Set<int> _selectedVerses = {};
 
   @override
   void initState() {
@@ -136,9 +140,7 @@ class _HymnReadingPageState extends State<HymnReadingPage> {
       fontWeight: FontWeight.w600,
     );
     // Cor diferenciada para destacar o coro em relação às estrofes.
-    final chorusStyle = verseStyle.copyWith(
-      color: theme.colorScheme.primary,
-    );
+    final chorusStyle = verseStyle.copyWith(color: theme.colorScheme.primary);
 
     return SingleChildScrollView(
       child: Column(
@@ -151,11 +153,7 @@ class _HymnReadingPageState extends State<HymnReadingPage> {
             style: eyebrowStyle,
           ),
           const SizedBox(height: 16),
-          Text(
-            hymn.title,
-            textAlign: TextAlign.center,
-            style: titleStyle,
-          ),
+          Text(hymn.title, textAlign: TextAlign.center, style: titleStyle),
           if (hymn.author.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
@@ -184,24 +182,51 @@ class _HymnReadingPageState extends State<HymnReadingPage> {
           ),
           const SizedBox(height: 30),
           for (var index = 0; index < hymn.verses.length; index++) ...[
-            Text.rich(
-              TextSpan(
-                style: verseStyle,
-                children: [
-                  if (!hymn.verses[index].isChorus)
-                    TextSpan(
-                      text: '${hymn.verses[index].sequence}  ',
-                      style: verseNumberStyle,
-                    ),
-                  TextSpan(
-                    text: hymn.verses[index].lyrics.trim(),
-                    style: hymn.verses[index].isChorus ? chorusStyle : null,
+            ReadingVerseHighlight(
+              key: ValueKey('hymn-verse-$index'),
+              isSelected: _selectedVerses.contains(index),
+              onTap: () {
+                setState(() {
+                  if (!_selectedVerses.add(index)) {
+                    _selectedVerses.remove(index);
+                  }
+                });
+              },
+              child: Text.rich(
+                TextSpan(
+                  style: verseStyle.copyWith(
+                    color: _selectedVerses.contains(index)
+                        ? AppColors.verseHighlightForeground
+                        : theme.colorScheme.onSurface,
                   ),
-                ],
+                  children: [
+                    if (!hymn.verses[index].isChorus)
+                      TextSpan(
+                        text: '${hymn.verses[index].sequence}  ',
+                        style: verseNumberStyle.copyWith(
+                          color: _selectedVerses.contains(index)
+                              ? AppColors.verseHighlightForeground
+                              : theme.colorScheme.secondary,
+                        ),
+                      ),
+                    TextSpan(
+                      text: hymn.verses[index].lyrics.trim(),
+                      style: hymn.verses[index].isChorus
+                          ? chorusStyle.copyWith(
+                              color: _selectedVerses.contains(index)
+                                  ? AppColors.verseHighlightForeground
+                                  : theme.colorScheme.primary,
+                            )
+                          : null,
+                    ),
+                  ],
+                ),
               ),
             ),
             if (index < hymn.verses.length - 1) const SizedBox(height: 20),
           ],
+          const SizedBox(height: 24),
+          const VerseSelectionHint(),
           SizedBox(height: horizontalPadding),
         ],
       ),

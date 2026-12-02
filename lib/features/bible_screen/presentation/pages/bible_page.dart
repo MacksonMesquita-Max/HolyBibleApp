@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/widgets/cards/page_header_card.dart';
 import '../../../../shared/widgets/inputs/search_input.dart';
+import '../../../../shared/widgets/reading/reading_verse_highlight.dart';
+import '../../../../shared/widgets/reading/verse_selection_hint.dart';
 import '../../application/use_cases/get_bible_books_use_case.dart';
 import '../../application/use_cases/get_bible_chapters_use_case.dart';
 import '../../application/dto/passage_request.dart';
@@ -40,6 +43,7 @@ class _BiblePageState extends State<BiblePage> {
   Future<List<BibleChapter>>? _chaptersFuture;
   BibleChapter? _selectedChapter;
   Future<BiblePassage>? _initialPassageFuture;
+  final Set<int> _selectedInitialPassageVerses = {};
 
   @override
   void initState() {
@@ -111,6 +115,14 @@ class _BiblePageState extends State<BiblePage> {
 
   void _returnToChapters() {
     setState(() => _selectedChapter = null);
+  }
+
+  void _toggleInitialPassageVerse(int verseIndex) {
+    setState(() {
+      if (!_selectedInitialPassageVerses.add(verseIndex)) {
+        _selectedInitialPassageVerses.remove(verseIndex);
+      }
+    });
   }
 
   void _reloadChapters() {
@@ -459,23 +471,39 @@ class _BiblePageState extends State<BiblePage> {
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final verse = passage.verses[index];
-                  return RichText(
-                    text: TextSpan(
-                      style: theme.textTheme.bodyLarge,
-                      children: [
-                        TextSpan(
-                          text: '${verse.verse}  ',
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
-                          ),
+                  return ReadingVerseHighlight(
+                    key: ValueKey('bible-reference-verse-$index'),
+                    isSelected: _selectedInitialPassageVerses.contains(index),
+                    onTap: () => _toggleInitialPassageVerse(index),
+                    child: RichText(
+                      text: TextSpan(
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: _selectedInitialPassageVerses.contains(index)
+                              ? AppColors.verseHighlightForeground
+                              : theme.colorScheme.onSurface,
                         ),
-                        TextSpan(text: verse.text),
-                      ],
+                        children: [
+                          TextSpan(
+                            text: '${verse.verse}  ',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color:
+                                  _selectedInitialPassageVerses.contains(index)
+                                  ? AppColors.verseHighlightForeground
+                                  : theme.colorScheme.primary,
+                            ),
+                          ),
+                          TextSpan(text: verse.text),
+                        ],
+                      ),
                     ),
                   );
                 },
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 16, bottom: 8),
+              child: VerseSelectionHint(),
             ),
           ],
         );

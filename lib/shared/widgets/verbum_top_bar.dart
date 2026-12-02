@@ -7,6 +7,8 @@ class VerbumTopBar extends StatelessWidget implements PreferredSizeWidget {
   const VerbumTopBar({
     required this.logoAsset,
     required this.onSearch,
+    this.showSaveAction = false,
+    this.onSave,
     super.key,
   });
 
@@ -14,6 +16,8 @@ class VerbumTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   final String logoAsset;
   final VoidCallback onSearch;
+  final bool showSaveAction;
+  final VoidCallback? onSave;
 
   @override
   Size get preferredSize => const Size.fromHeight(_height);
@@ -44,6 +48,22 @@ class VerbumTopBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
+        if (showSaveAction)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconActionButton(
+              icon: Icons.bookmark_border_rounded,
+              tooltip: 'Salvar versículos destacados',
+              onPressed: onSave,
+              style: IconButton.styleFrom(
+                foregroundColor: theme.colorScheme.onSurfaceVariant,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: theme.colorScheme.outlineVariant),
+                ),
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(right: 16),
           child: IconActionButton(
