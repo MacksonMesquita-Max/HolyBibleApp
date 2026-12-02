@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/application/services/saved_items_service.dart';
+import '../../../../core/domain/entities/saved_bible_verse.dart';
 import '../../application/use_cases/get_daily_verse_use_case.dart';
 import '../../domain/entities/daily_verse.dart';
 import '../../domain/exceptions/daily_verse_exception.dart';
 import 'scripture_verse_card.dart';
 
 class DailyVerseCard extends StatefulWidget {
-  const DailyVerseCard({required this.getDailyVerseUseCase, super.key});
+  const DailyVerseCard({
+    required this.getDailyVerseUseCase,
+    required this.savedItemsService,
+    super.key,
+  });
 
   final GetDailyVerseUseCase getDailyVerseUseCase;
+  final SavedItemsService savedItemsService;
 
   @override
   State<DailyVerseCard> createState() => _DailyVerseCardState();
@@ -16,6 +23,8 @@ class DailyVerseCard extends StatefulWidget {
 
 class _DailyVerseCardState extends State<DailyVerseCard> {
   late Future<DailyVerse> _verseFuture;
+  String? _bookmarkStatusKey;
+  bool _isBookmarked = false;
 
   @override
   void initState() {
@@ -27,6 +36,46 @@ class _DailyVerseCardState extends State<DailyVerseCard> {
     setState(() {
       _verseFuture = widget.getDailyVerseUseCase.execute();
     });
+  }
+
+  SavedBibleVerse _savedVerse(DailyVerse verse) {
+    return SavedBibleVerse(
+      bookId: verse.bookId,
+      bookName: verse.bookName,
+      chapter: verse.chapter,
+      verse: verse.verse,
+      translationId: verse.translationId,
+    );
+  }
+
+  void _loadBookmarkStatus(DailyVerse verse) {
+    final savedVerse = _savedVerse(verse);
+    if (_bookmarkStatusKey == savedVerse.key) return;
+
+    _bookmarkStatusKey = savedVerse.key;
+    widget.savedItemsService.isVerseSaved(savedVerse).then((isSaved) {
+      if (mounted && _bookmarkStatusKey == savedVerse.key) {
+        setState(() => _isBookmarked = isSaved);
+      }
+    });
+  }
+
+  Future<void> _toggleBookmark(DailyVerse verse) async {
+    final savedVerse = _savedVerse(verse);
+    try {
+      final isSaved = await widget.savedItemsService.toggleVerse(savedVerse);
+      if (mounted) {
+        setState(() {
+          _bookmarkStatusKey = savedVerse.key;
+          _isBookmarked = isSaved;
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível salvar o versículo.')),
+      );
+    }
   }
 
   @override
@@ -63,10 +112,13 @@ class _DailyVerseCardState extends State<DailyVerseCard> {
           );
         }
 
+        _loadBookmarkStatus(verse);
         return ScriptureVerseCard(
           label: 'Versículo do dia',
           text: verse.text,
           reference: verse.reference,
+          isBookmarked: _isBookmarked,
+          onBookmark: () => _toggleBookmark(verse),
         );
       },
     );

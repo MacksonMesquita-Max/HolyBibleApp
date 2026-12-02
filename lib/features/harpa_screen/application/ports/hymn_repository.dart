@@ -4,10 +4,7 @@ import '../../domain/entities/hymn_page.dart';
 abstract interface class HymnRepository {
   Future<Hymn> getByNumber(int number);
 
-  Future<HymnPage> getHymns({
-    required int page,
-    required int limit,
-  });
+  Future<HymnPage> getHymns({required int page, required int limit});
 
   Future<HymnPage> searchByTitle({
     required String query,

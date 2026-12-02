@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import 'constants/assets.dart';
 import '../../shared/widgets/verbum_top_bar.dart';
@@ -8,6 +9,7 @@ class AppShell extends StatelessWidget {
     required this.body,
     required this.bottomNavigationBar,
     required this.onSearch,
+    required this.profilePhotoPath,
     this.showSaveAction = false,
     this.onSave,
     super.key,
@@ -16,17 +18,25 @@ class AppShell extends StatelessWidget {
   final Widget body;
   final Widget bottomNavigationBar;
   final VoidCallback onSearch;
+  final ValueListenable<String?> profilePhotoPath;
   final bool showSaveAction;
   final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: VerbumTopBar(
-        logoAsset: AppAssets.logo,
-        onSearch: onSearch,
-        showSaveAction: showSaveAction,
-        onSave: onSave,
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(VerbumTopBar.height),
+        child: ValueListenableBuilder<String?>(
+          valueListenable: profilePhotoPath,
+          builder: (context, photoPath, _) => VerbumTopBar(
+            logoAsset: AppAssets.logo,
+            onSearch: onSearch,
+            profilePhotoPath: photoPath,
+            showSaveAction: showSaveAction,
+            onSave: onSave,
+          ),
+        ),
       ),
       body: body,
       bottomNavigationBar: bottomNavigationBar,

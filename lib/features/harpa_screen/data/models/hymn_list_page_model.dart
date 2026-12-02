@@ -60,10 +60,7 @@ class HymnListPageModel {
 }
 
 class HymnSummaryModel {
-  const HymnSummaryModel({
-    required this.number,
-    required this.title,
-  });
+  const HymnSummaryModel({required this.number, required this.title});
 
   factory HymnSummaryModel.fromJson(Map<String, dynamic> json) {
     final number = json['number'];
@@ -72,10 +69,7 @@ class HymnSummaryModel {
       throw const FormatException('Hino da lista está incompleto.');
     }
 
-    return HymnSummaryModel(
-      number: number.toInt(),
-      title: title.trim(),
-    );
+    return HymnSummaryModel(number: number.toInt(), title: title.trim());
   }
 
   final int number;

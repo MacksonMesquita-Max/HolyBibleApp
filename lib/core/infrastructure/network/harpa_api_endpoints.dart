@@ -7,6 +7,12 @@ class HarpaApiEndpoints {
   static const int defaultLimit = 10;
   static const int maxLimit = 50;
 
+  /// A Harpa API roda no Render free tier e entra em modo de espera após
+  /// inatividade. O cold start pode demorar mais que o timeout padrão, então
+  /// usamos um recebimento mais longo e algumas tentativas para acordá-la.
+  static const Duration receiveTimeout = Duration(seconds: 45);
+  static const int retryCount = 2;
+
   static String hymns({
     int page = defaultPage,
     int limit = defaultLimit,

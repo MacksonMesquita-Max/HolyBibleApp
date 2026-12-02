@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../buttons/app_back_button.dart';
+
 class PageHeaderCard extends StatelessWidget {
   const PageHeaderCard({
     required this.title,
     required this.subtitle,
     this.eyebrow,
+    this.onBack,
     super.key,
   });
 
   final String title;
   final String subtitle;
   final String? eyebrow;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +29,7 @@ class PageHeaderCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (onBack != null) AppBackButton(onPressed: onBack!),
             if (eyebrow case final eyebrow?)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),

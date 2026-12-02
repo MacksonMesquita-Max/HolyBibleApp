@@ -11,12 +11,16 @@ class HymnCard extends StatelessWidget {
     required this.number,
     required this.title,
     this.onTap,
+    this.onSave,
+    this.isSaved = false,
     super.key,
   });
 
   final int number;
   final String title;
   final VoidCallback? onTap;
+  final VoidCallback? onSave;
+  final bool isSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +58,17 @@ class HymnCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
+            if (onSave != null)
+              IconButton(
+                tooltip: isSaved ? 'Remover hino dos salvos' : 'Salvar hino',
+                onPressed: onSave,
+                icon: Icon(
+                  isSaved
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: colorScheme.primary,
+                ),
+              ),
             Icon(
               Icons.chevron_right_rounded,
               size: 28,

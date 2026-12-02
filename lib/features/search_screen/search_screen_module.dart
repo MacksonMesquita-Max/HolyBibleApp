@@ -13,7 +13,11 @@ class SearchScreenModule {
     final repository = SearchApiRepository(
       SearchRemoteDataSource(
         DioClient(baseUrl: BibleApiEndpoints.baseUrl),
-        DioClient(baseUrl: HarpaApiEndpoints.baseUrl),
+        DioClient(
+          baseUrl: HarpaApiEndpoints.baseUrl,
+          receiveTimeout: HarpaApiEndpoints.receiveTimeout,
+          retryCount: HarpaApiEndpoints.retryCount,
+        ),
       ),
     );
 

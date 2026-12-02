@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../app/constants/app_responsive.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
+import '../../../../core/application/services/saved_items_service.dart';
+import '../../../../core/domain/entities/saved_hymn.dart';
+import '../../../../shared/widgets/buttons/app_back_button.dart';
 import '../../../../shared/widgets/reading/reading_verse_highlight.dart';
 import '../../../../shared/widgets/reading/verse_selection_hint.dart';
 import '../../application/use_cases/get_hymn_by_number_use_case.dart';
@@ -14,12 +17,14 @@ class HymnReadingPage extends StatefulWidget {
     required this.hymnNumber,
     required this.getHymnByNumberUseCase,
     required this.onBack,
+    this.savedItemsService,
     super.key,
   });
 
   final int hymnNumber;
   final GetHymnByNumberUseCase getHymnByNumberUseCase;
   final VoidCallback onBack;
+  final SavedItemsService? savedItemsService;
 
   @override
   State<HymnReadingPage> createState() => _HymnReadingPageState();
@@ -44,6 +49,12 @@ class _HymnReadingPageState extends State<HymnReadingPage> {
   }
 
   @override
+  void dispose() {
+    widget.savedItemsService?.clearPendingSelection();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final horizontalPadding = context.responsive<double>(
@@ -55,13 +66,9 @@ class _HymnReadingPageState extends State<HymnReadingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconButton(
-            tooltip: 'Voltar para hinos',
-            onPressed: widget.onBack,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
+        AppBackButton(
+          onPressed: widget.onBack,
+          tooltip: 'Voltar para hinos',
         ),
         Expanded(
           child: Align(
@@ -113,6 +120,9 @@ class _HymnReadingPageState extends State<HymnReadingPage> {
     Hymn hymn,
     double horizontalPadding,
   ) {
+    widget.savedItemsService?.stageHymn(
+      SavedHymn(number: hymn.number, title: hymn.title),
+    );
     final appTextStyles = AppTextStyles.fromTheme(theme);
     final eyebrowStyle = theme.textTheme.labelSmall?.copyWith(
       color: theme.colorScheme.secondary,

@@ -20,6 +20,32 @@ O `DioClient` é infraestrutura genérica. Os caminhos e parâmetros da
 Harpa ficam na classe `HarpaApiEndpoints`; as features não devem montar
 URLs manualmente.
 
+### 2.1. Timeout e retry (cold start do Render)
+
+A Harpa API roda no **Render free tier**, que coloca a instância em modo
+de espera após alguns minutos de inatividade. A primeira requisição após
+esse período (*cold start*) pode demorar mais que o timeout padrão de
+15 segundos, causando `DioException [receive timeout]`.
+
+Para mitigar isso, `HarpaApiEndpoints` define constantes específicas:
+
+| Constante | Valor | Motivo |
+|---|---|---|
+| `receiveTimeout` | `45s` | Acomoda o cold start da instância |
+| `retryCount` | `2` | Reautoma a requisição se a primeira exceder o timeout |
+
+Esses valores são passados ao `DioClient` pelos módulos que consomem a
+Harpa (`home_screen`, `harpa_screen` e `search_screen`). O `DioClient`
+suporta `connectTimeout`, `receiveTimeout`, `sendTimeout`, `retryCount`
+e `retryDelay` (padrão 1s); quando `retryCount > 0`, ele adiciona um
+`_RetryInterceptor` que reautoma a requisição em caso de
+`connectionTimeout`, `receiveTimeout`, `sendTimeout` ou
+`connectionError`, limitando o número de tentativas.
+
+As features que consomem apenas a Bible API continuam com o timeout
+padrão de 15 segundos e sem retry, já que a Bible API não sofre de cold
+start.
+
 ## 3. Endpoints declarados
 
 | Método | Caminho | Parâmetros de paginação |
@@ -180,6 +206,10 @@ Fluxo manual da integração:
 ## 9. Limitações conhecidas
 
 - A API depende de conectividade e disponibilidade do serviço remoto.
+- A Harpa API roda no Render free tier e entra em modo de espera após
+  inatividade; o cold start é mitigado por timeout de 45s e 2 retries
+  (ver seção 2.1), mas a primeira requisição ainda pode levar alguns
+  segundos.
 - A tela Harpa carrega detalhes por número; a listagem completa ainda
   não está conectada.
 - O fluxo de busca apresenta atalhos e carrega a letra somente depois da

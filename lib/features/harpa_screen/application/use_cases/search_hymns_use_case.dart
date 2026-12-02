@@ -16,7 +16,11 @@ class SearchHymnsUseCase {
 
   Future<HymnPage> execute(HymnSearchRequest request) async {
     if (request.page < 1) {
-      throw ArgumentError.value(request.page, 'page', 'Deve ser maior que zero.');
+      throw ArgumentError.value(
+        request.page,
+        'page',
+        'Deve ser maior que zero.',
+      );
     }
     if (request.limit < 1) {
       throw ArgumentError.value(
@@ -27,10 +31,7 @@ class SearchHymnsUseCase {
     }
 
     if (!request.isSearching) {
-      return _repository.getHymns(
-        page: request.page,
-        limit: request.limit,
-      );
+      return _repository.getHymns(page: request.page, limit: request.limit);
     }
 
     final query = request.trimmedQuery;
