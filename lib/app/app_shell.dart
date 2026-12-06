@@ -20,7 +20,7 @@ class AppShell extends StatelessWidget {
   final VoidCallback onSearch;
   final ValueListenable<String?> profilePhotoPath;
   final bool showSaveAction;
-  final VoidCallback? onSave;
+  final Future<bool> Function()? onSave;
 
   @override
   Widget build(BuildContext context) {

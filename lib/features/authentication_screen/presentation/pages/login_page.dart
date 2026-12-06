@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../app/constants/app_dimensions.dart';
 import '../../../../app/constants/assets.dart';
 import '../../../../app/router/app_router.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../../core/utils/validators/full_name_validator.dart';
 import '../../../../core/utils/validators/password_validator.dart';
 import '../../../../shared/widgets/buttons/icon_action_button.dart';
@@ -102,15 +103,9 @@ class _LoginPageState extends State<LoginPage> {
     final layout = AppDimensions.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: theme.scaffoldBackgroundColor,
-        statusBarIconBrightness: theme.brightness == Brightness.dark
-            ? Brightness.light
-            : Brightness.dark,
-        statusBarBrightness: theme.brightness == Brightness.dark
-            ? Brightness.dark
-            : Brightness.light,
-      ),
+      value: AppTheme.systemUiOverlayStyle(
+        theme,
+      ).copyWith(statusBarColor: theme.scaffoldBackgroundColor),
       child: Scaffold(
         body: SafeArea(
           child: Center(

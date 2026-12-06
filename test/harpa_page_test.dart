@@ -38,7 +38,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text(VerseSelectionHint.message), findsOneWidget);
+    expect(find.text(VerseSelectionHint.message), findsNothing);
 
     final verseFinder = find.byKey(const ValueKey('hymn-verse-0'));
     await tester.tap(verseFinder);

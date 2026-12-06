@@ -38,8 +38,14 @@ class AppRouter {
         return _buildMainRoute(
           settings,
           AppNavigationDestination.home,
-          (_) => _dependencies.homeModule.buildHomePage(
+          (context) => _dependencies.homeModule.buildHomePage(
             userName: _currentUser?.fullName ?? 'Visitante',
+            onOpenBible: () {
+              Navigator.of(context).pushReplacementNamed(bibleRoute);
+            },
+            onOpenHymns: () {
+              Navigator.of(context).pushReplacementNamed(harpaRoute);
+            },
           ),
         );
       case bibleRoute:
@@ -186,7 +192,7 @@ class AppRouter {
         showSaveAction:
             currentDestination == AppNavigationDestination.bible ||
             currentDestination == AppNavigationDestination.harpa,
-        onSave: () => unawaited(_savePendingItems(context)),
+        onSave: () => _savePendingItems(context),
       ),
       settings: settings,
     );
@@ -209,10 +215,10 @@ class AppRouter {
     }
   }
 
-  Future<void> _savePendingItems(BuildContext context) async {
+  Future<bool> _savePendingItems(BuildContext context) async {
     try {
       final count = await _dependencies.libraryModule.savePendingSelection();
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
 
       final message = count == 0
           ? 'Nenhum item novo para salvar.'
@@ -222,11 +228,13 @@ class AppRouter {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
+      return count > 0;
     } catch (_) {
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Não foi possível salvar o item.')),
       );
+      return false;
     }
   }
 

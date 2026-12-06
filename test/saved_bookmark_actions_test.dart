@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:verbum/app/constants/assets.dart';
+import 'package:verbum/app/theme/app_colors.dart';
 import 'package:verbum/core/application/services/saved_items_service.dart';
 import 'package:verbum/core/domain/entities/saved_bible_verse.dart';
 import 'package:verbum/core/domain/entities/saved_hymn.dart';
@@ -15,8 +17,45 @@ import 'package:verbum/features/home_screen/application/ports/daily_verse_reposi
 import 'package:verbum/features/home_screen/application/use_cases/get_daily_verse_use_case.dart';
 import 'package:verbum/features/home_screen/domain/entities/daily_verse.dart';
 import 'package:verbum/features/home_screen/presentation/widgets/daily_verse_card.dart';
+import 'package:verbum/shared/widgets/verbum_top_bar.dart';
 
 void main() {
+  testWidgets('marca o salvamento na barra superior com ícone branco', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: VerbumTopBar(
+            logoAsset: AppAssets.logo,
+            onSearch: () {},
+            showSaveAction: true,
+            onSave: () async => true,
+          ),
+          body: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Salvar na biblioteca'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+    expect(find.byTooltip('Salvo na biblioteca'), findsOneWidget);
+
+    final saveButton = tester.widget<IconButton>(
+      find.ancestor(
+        of: find.byIcon(Icons.bookmark_rounded),
+        matching: find.byType(IconButton),
+      ),
+    );
+    expect(
+      saveButton.style?.foregroundColor?.resolve(<WidgetState>{}),
+      AppColors.white,
+    );
+  });
+
   testWidgets('salva o Versículo Diário pelo ícone do card', (tester) async {
     final service = SavedItemsService(_MemorySavedItemsRepository());
 

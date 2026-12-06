@@ -312,10 +312,17 @@ HomePage
   → DailyVerseCard (stateful)
     → GetDailyVerseUseCase.execute()
       → DailyVerseRepository (port)
-        → RemoteDailyVerseRepository (implementação)
-          → HomeVerseRemoteDataSource
-            → DioClient.get(BibleApiEndpoints.randomVerse('kjv'))
-              → GET /data/kjv/random
+        → CachedDailyVerseRepository
+          → cache local válido por 24 horas
+          → RemoteDailyVerseRepository (quando o cache expira)
+            → HomeVerseRemoteDataSource
+              → DioClient.get(BibleApiEndpoints.randomVerse('kjv'))
+                → GET /data/kjv/random
+
+O cache persiste o conteúdo do versículo e o horário da consulta em
+`SharedPreferencesAsync`, sobrevivendo à troca de telas e à reinicialização
+do aplicativo. Chamadas simultâneas compartilham a mesma requisição. Erros
+da API não são armazenados, permitindo tentar novamente.
 ```
 
 ### 7.2. Formato da resposta (diferente do `passage`)
@@ -362,8 +369,8 @@ O `DailyVerseCard` resolve os estados do carregamento:
 
 O callback para recarregar é usado no estado de erro. A Home não oferece
 atualmente um botão de sucesso para solicitar outro versículo. O
-`ScriptureVerseCard` aceita callbacks de salvar e compartilhar, mas a
-Home ainda não os conecta.
+`ScriptureVerseCard` tem a ação de salvar conectada à biblioteca; compartilhar
+permanece sem callback na Home.
 
 ## 8. Busca global como consumidora
 
