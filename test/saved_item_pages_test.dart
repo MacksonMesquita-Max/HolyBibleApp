@@ -34,6 +34,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      tester.getTopLeft(find.byIcon(Icons.arrow_back_rounded)).dx,
+      closeTo(tester.getTopLeft(find.text('SUA BIBLIOTECA')).dx, 1),
+    );
     expect(find.text('Genesis'), findsOneWidget);
     expect(find.text('Capítulo 1, Versículo 1'), findsOneWidget);
     expect(find.text(savedVerse.reference), findsNothing);
@@ -61,6 +65,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      tester.getTopLeft(find.byIcon(Icons.arrow_back_rounded)).dx,
+      closeTo(tester.getTopLeft(find.text('SUA BIBLIOTECA')).dx, 1),
+    );
     expect(find.text('Jesus Comprou-me'), findsOneWidget);
     expect(find.text('013'), findsOneWidget);
 

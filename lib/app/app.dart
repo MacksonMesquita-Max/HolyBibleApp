@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'di/app_dependencies.dart';
 import 'router/app_router.dart';
@@ -18,6 +19,10 @@ class VerbumApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.dark,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemUiOverlayStyle(Theme.of(context)),
+        child: child ?? const SizedBox.shrink(),
+      ),
       initialRoute: AppRouter.splashRoute,
       onGenerateRoute: _router.onGenerateRoute,
     );

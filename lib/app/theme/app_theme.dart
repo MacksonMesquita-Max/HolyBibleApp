@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_text_styles.dart';
@@ -10,6 +11,16 @@ class AppTheme {
       _buildTheme(brightness: Brightness.light, palette: AppColors.light);
   static ThemeData get dark =>
       _buildTheme(brightness: Brightness.dark, palette: AppColors.dark);
+
+  static SystemUiOverlayStyle systemUiOverlayStyle(ThemeData theme) {
+    final navigationBarColor =
+        theme.navigationBarTheme.backgroundColor ??
+        theme.colorScheme.surfaceContainer;
+    return _buildSystemUiOverlayStyle(
+      brightness: theme.brightness,
+      navigationBarColor: navigationBarColor,
+    );
+  }
 
   static ThemeData _buildTheme({
     required Brightness brightness,
@@ -31,6 +42,10 @@ class AppTheme {
       outlineVariant: palette.border,
       shadow: AppColors.black,
     );
+    final systemUiOverlayStyle = _buildSystemUiOverlayStyle(
+      brightness: brightness,
+      navigationBarColor: colorScheme.surfaceContainer,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -50,6 +65,10 @@ class AppTheme {
         backgroundColor: colorScheme.surface,
         foregroundColor: colorScheme.onSurface,
         surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: systemUiOverlayStyle,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colorScheme.surfaceContainer,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -96,6 +115,24 @@ class AppTheme {
         backgroundColor: colorScheme.onSurface,
         contentTextStyle: TextStyle(color: colorScheme.surface),
       ),
+    );
+  }
+
+  static SystemUiOverlayStyle _buildSystemUiOverlayStyle({
+    required Brightness brightness,
+    required Color navigationBarColor,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final iconBrightness = isDark ? Brightness.light : Brightness.dark;
+
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: iconBrightness,
+      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: navigationBarColor,
+      systemNavigationBarDividerColor: navigationBarColor,
+      systemNavigationBarIconBrightness: iconBrightness,
+      systemNavigationBarContrastEnforced: false,
     );
   }
 }
