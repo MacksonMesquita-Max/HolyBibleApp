@@ -100,6 +100,9 @@ app. O plano de persistência local está em
 | Busca por referência | `GET /{reference}?translation=kjv` |
 | Versículo do dia | `GET /data/kjv/random` |
 
+O versículo diário é armazenado localmente por 24 horas para manter o mesmo
+conteúdo ao retornar à Home e evitar chamadas repetidas à API.
+
 Exemplos:
 
 ``` shell

@@ -11,6 +11,7 @@ class ReadingProgressCard extends StatelessWidget {
     required this.excerpt,
     required this.completedVerses,
     required this.totalVerses,
+    required this.onTap,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class ReadingProgressCard extends StatelessWidget {
   final String excerpt;
   final int completedVerses;
   final int totalVerses;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -40,85 +42,90 @@ class ReadingProgressCard extends StatelessWidget {
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.65),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            _BookCover(testamentName: testamentName, bookName: bookName),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ÚLTIMA LEITURA',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              _BookCover(testamentName: testamentName, bookName: bookName),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ÚLTIMA LEITURA',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    readingReference,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: appTextStyles
-                        .readingStyle(theme.textTheme.titleLarge)
-                        .copyWith(fontWeight: FontWeight.w500, height: 1.1),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    excerpt,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: appTextStyles
-                        .readingStyle(theme.textTheme.bodyMedium)
-                        .copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          height: 1.25,
-                        ),
-                  ),
-                  const SizedBox(height: 16),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 4,
-                      color: AppColors.verseCardStart,
-                      backgroundColor: theme.colorScheme.outlineVariant
-                          .withValues(alpha: 0.35),
+                    const SizedBox(height: 8),
+                    Text(
+                      readingReference,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: appTextStyles
+                          .readingStyle(theme.textTheme.titleLarge)
+                          .copyWith(fontWeight: FontWeight.w500, height: 1.1),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '$safeCompleted de $safeTotal versículos',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
+                    const SizedBox(height: 8),
+                    Text(
+                      excerpt,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: appTextStyles
+                          .readingStyle(theme.textTheme.bodyMedium)
+                          .copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.25,
+                          ),
+                    ),
+                    const SizedBox(height: 16),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 4,
+                        color: AppColors.verseCardStart,
+                        backgroundColor: theme.colorScheme.outlineVariant
+                            .withValues(alpha: 0.35),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '$safeCompleted de $safeTotal versículos',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '$percentage%',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(width: 8),
+                        Text(
+                          '$percentage%',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

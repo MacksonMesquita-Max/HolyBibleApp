@@ -38,8 +38,14 @@ class AppRouter {
         return _buildMainRoute(
           settings,
           AppNavigationDestination.home,
-          (_) => _dependencies.homeModule.buildHomePage(
+          (context) => _dependencies.homeModule.buildHomePage(
             userName: _currentUser?.fullName ?? 'Visitante',
+            onOpenBible: () {
+              Navigator.of(context).pushReplacementNamed(bibleRoute);
+            },
+            onOpenHymns: () {
+              Navigator.of(context).pushReplacementNamed(harpaRoute);
+            },
           ),
         );
       case bibleRoute:

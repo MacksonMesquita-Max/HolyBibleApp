@@ -16,6 +16,8 @@ class HomePage extends StatelessWidget {
     required this.getRandomHymnUseCase,
     required this.savedItemsService,
     required this.userName,
+    required this.onOpenBible,
+    required this.onOpenHymns,
     super.key,
   });
 
@@ -23,6 +25,8 @@ class HomePage extends StatelessWidget {
   final GetRandomHymnUseCase getRandomHymnUseCase;
   final SavedItemsService savedItemsService;
   final String userName;
+  final VoidCallback onOpenBible;
+  final VoidCallback onOpenHymns;
 
   String get _firstName {
     final trimmedName = userName.trim();
@@ -89,9 +93,10 @@ class HomePage extends StatelessWidget {
                 const SizedBox(width: 8),
                 Semantics(
                   button: true,
-                  enabled: false,
+                  enabled: true,
                   label: 'Abrir Bíblia',
                   child: InkWell(
+                    onTap: onOpenBible,
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -122,16 +127,20 @@ class HomePage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            const ReadingProgressCard(
+            ReadingProgressCard(
               testamentName: 'Novo Testamento',
               bookName: 'João',
               readingReference: 'João 1',
               excerpt: 'No princípio era o Verbo, e o Verbo estava com Deus...',
               completedVerses: 12,
               totalVerses: 51,
+              onTap: onOpenBible,
             ),
             const SizedBox(height: 32),
-            HymnSuggestionCard(getRandomHymnUseCase: getRandomHymnUseCase),
+            HymnSuggestionCard(
+              getRandomHymnUseCase: getRandomHymnUseCase,
+              onOpenHymns: onOpenHymns,
+            ),
           ],
         ),
       ),
