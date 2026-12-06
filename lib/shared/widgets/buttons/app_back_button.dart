@@ -17,6 +17,8 @@ class AppBackButton extends StatelessWidget {
       child: IconButton(
         tooltip: tooltip,
         onPressed: onPressed,
+        alignment: Alignment.centerLeft,
+        padding: EdgeInsets.zero,
         icon: const Icon(Icons.arrow_back_rounded),
       ),
     );

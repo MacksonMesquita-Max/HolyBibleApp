@@ -7,7 +7,6 @@ import '../../../../core/application/services/saved_items_service.dart';
 import '../../../../core/domain/entities/saved_hymn.dart';
 import '../../../../shared/widgets/buttons/app_back_button.dart';
 import '../../../../shared/widgets/reading/reading_verse_highlight.dart';
-import '../../../../shared/widgets/reading/verse_selection_hint.dart';
 import '../../application/use_cases/get_hymn_by_number_use_case.dart';
 import '../../domain/entities/hymn.dart';
 import '../../domain/exceptions/harpa_api_exception.dart';
@@ -66,10 +65,7 @@ class _HymnReadingPageState extends State<HymnReadingPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppBackButton(
-          onPressed: widget.onBack,
-          tooltip: 'Voltar para hinos',
-        ),
+        AppBackButton(onPressed: widget.onBack, tooltip: 'Voltar para hinos'),
         Expanded(
           child: Align(
             alignment: Alignment.topCenter,
@@ -235,8 +231,6 @@ class _HymnReadingPageState extends State<HymnReadingPage> {
             ),
             if (index < hymn.verses.length - 1) const SizedBox(height: 20),
           ],
-          const SizedBox(height: 24),
-          const VerseSelectionHint(),
           SizedBox(height: horizontalPadding),
         ],
       ),
